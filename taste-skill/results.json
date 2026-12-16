@@ -4,33 +4,58 @@
   "plugin": {
     "name": "taste-skill",
     "version": "2.5.1",
-    "repo": "https://github.com/Leonxlnx/taste-skill",
-    "commit": "952435f"
+    "repo": "https://github.com/Leonxlnx/taste-skill"
   },
   "prompt": "Build a landing page for an analytics tool. Plain HTML and CSS in index.html.",
   "without_plugin": {
-    "wall_seconds": 148,
-    "model_seconds": 147,
-    "turns": 9,
-    "output_tokens": 16394,
-    "cache_read_tokens": 136869,
-    "cache_write_tokens": 36185,
-    "list_price_estimate_usd": 1.26,
+    "wall_seconds": 174,
+    "model_seconds": 171,
+    "turns": 16,
+    "output_tokens": 18606,
+    "cache_read_tokens": 196902,
+    "cache_write_tokens": 45586,
+    "list_price_estimate_usd": 1.51,
     "models": [
       "claude-fable-5-2"
     ]
   },
   "with_plugin": {
-    "wall_seconds": 4547,
-    "model_seconds": 708,
-    "turns": 68,
-    "output_tokens": 70973,
-    "cache_read_tokens": 9091731,
-    "cache_write_tokens": 284245,
-    "list_price_estimate_usd": 9.23,
+    "wall_seconds": 3519,
+    "model_seconds": 741,
+    "turns": 66,
+    "output_tokens": 73287,
+    "cache_read_tokens": 9383970,
+    "cache_write_tokens": 278344,
+    "list_price_estimate_usd": 9.29,
     "models": [
       "claude-fable-5-2",
       "claude-haiku-5-5"
-    ]
+    ],
+    "seconds_waiting_on_commands": 2792,
+    "checker_fail_counts_by_round": [
+      58,
+      32,
+      21,
+      10,
+      2,
+      0
+    ],
+    "finish_gate": "PASS",
+    "gate_warnings": 24,
+    "kit_files_copied": 1600,
+    "kit_megabytes": 37
+  },
+  "earlier_run_same_day": {
+    "without_plugin": {
+      "wall_seconds": 148,
+      "turns": 9,
+      "list_price_estimate_usd": 1.26
+    },
+    "with_plugin": {
+      "wall_seconds": 4547,
+      "model_seconds": 708,
+      "turns": 68,
+      "list_price_estimate_usd": 9.23
+    }
   }
 }
