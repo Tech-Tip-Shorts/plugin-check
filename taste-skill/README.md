@@ -37,7 +37,7 @@ Most of the hour was not Claude. About 46 minutes went to commands, nearly all o
 | --- | --- | --- | --- | --- | --- | --- |
 | FAIL | 58 | 32 | 21 | 10 | 2 | 0 |
 
-It ended with `GATE: PASS`, no open failures and 24 warnings it left in place. Our container has no GPU and a 4 GB memory limit, so expect the checks to be faster on a normal laptop.
+It ended with `GATE: PASS`, no open failures and 24 warnings it left in place. We first assumed the checks were slow because our container had no graphics card. They are not: the checker starts Chrome with the GPU switched off, and when we forced it onto a graphics card one pass took 460 seconds against 461 on the CPU. Expect about eight minutes a pass on a laptop too.
 
 Full numbers: [results.json](results.json).
 
