@@ -1,0 +1,257 @@
+$ claude --version
+2.1.322 (Claude Code)
+[exit 0 in 0.0s]
+
+$ claude plugin marketplace list
+Configured marketplaces:
+
+  ❯ anthropic-plugin-directory
+    Source: Built in (Anthropic Directory)
+
+[exit 0 in 0.3s]
+
+$ claude plugin list --help
+Usage: claude plugin list [options]
+
+List installed plugins
+
+Options:
+  --available           Include available plugins from marketplaces (requires
+                        --json)
+  --data-size [plugin]  Measure each installed plugin's saved data directory, or
+                        only the named plugin's (requires --json)
+  -h, --help            Display help for command
+  --json                Output as JSON
+[exit 0 in 0.1s]
+
+$ claude plugin list
+No plugins installed. Use `claude plugin install` to install a plugin.
+[exit 0 in 0.2s]
+
+$ claude plugin list --available
+No plugins installed. Use `claude plugin install` to install a plugin.
+[exit 0 in 0.2s]
+
+$ claude plugin details commit-commands
+Plugin "commit-commands" not found. Run `claude plugin list` to see installed plugins, or pass --plugin-dir <path> to load one from disk.
+[exit 1 in 0.3s]
+
+$ claude plugin install commit-commands
+Installing plugin "commit-commands"...✔ Successfully installed plugin: commit-commands@anthropic-plugin-directory (scope: user)
+[exit 0 in 2.2s]
+
+$ claude plugin list
+Installed plugins:
+
+  ❯ commit-commands@anthropic-plugin-directory
+    Version: 1.0.1-03ee161f621d
+    Scope: user
+    Status: ✔ enabled
+
+[exit 0 in 0.4s]
+
+$ claude plugin details commit-commands
+commit-commands 1.0.1
+  Description: Streamline your git workflow with simple commands for committing, pushing, and creating pull requests
+  Source: commit-commands@anthropic-plugin-directory
+
+Component inventory
+  Skills (3)  clean_gone, commit, commit-push-pr
+  Agents (0)
+  Hooks (0)
+  MCP servers (0)
+  LSP servers (0)
+
+Projected token cost
+  Always-on:   ~105 tok   added to every session
+
+Per-component (rounded)
+  component       always-on  on-invoke
+  clean_gone            ~70       ~600
+  commit-push-pr        ~20       ~210
+  commit               < 20       ~180
+
+  On-invoke cost is paid each time a skill or agent fires.
+  Token counts are estimates and may differ from actual usage.
+[exit 0 in 0.7s]
+
+$ cat ~/.claude/settings.json
+{
+  "enabledPlugins": {
+    "commit-commands@anthropic-plugin-directory": true
+  }
+}
+[exit 0 in 0.0s]
+
+$ find ~/.claude/plugins -maxdepth 6 -not -path "*/.git/*" | grep -i -E "commit-commands|installed|known" | head -40
+/home/node/.claude/plugins/cache/anthropic-plugin-directory/commit-commands
+/home/node/.claude/plugins/cache/anthropic-plugin-directory/commit-commands/1.0.1-03ee161f621d
+/home/node/.claude/plugins/cache/anthropic-plugin-directory/commit-commands/1.0.1-03ee161f621d/.claude-plugin
+/home/node/.claude/plugins/cache/anthropic-plugin-directory/commit-commands/1.0.1-03ee161f621d/.claude-plugin/plugin.json
+/home/node/.claude/plugins/cache/anthropic-plugin-directory/commit-commands/1.0.1-03ee161f621d/LICENSE
+/home/node/.claude/plugins/cache/anthropic-plugin-directory/commit-commands/1.0.1-03ee161f621d/README.md
+/home/node/.claude/plugins/cache/anthropic-plugin-directory/commit-commands/1.0.1-03ee161f621d/commands
+/home/node/.claude/plugins/cache/anthropic-plugin-directory/commit-commands/1.0.1-03ee161f621d/commands/clean_gone.md
+/home/node/.claude/plugins/cache/anthropic-plugin-directory/commit-commands/1.0.1-03ee161f621d/commands/commit-push-pr.md
+/home/node/.claude/plugins/cache/anthropic-plugin-directory/commit-commands/1.0.1-03ee161f621d/commands/commit.md
+/home/node/.claude/plugins/cache/anthropic-plugin-directory/commit-commands/1.0.1-03ee161f621d/.in_use
+/home/node/.claude/plugins/installed_plugins.json
+[exit 0 in 0.0s]
+
+$ du -sh ~/.claude/plugins/cache/*/commit-commands 2>/dev/null; find ~/.claude/plugins/cache -path "*commit-commands*" -type f | head -30
+36K	/home/node/.claude/plugins/cache/anthropic-plugin-directory/commit-commands
+/home/node/.claude/plugins/cache/anthropic-plugin-directory/commit-commands/1.0.1-03ee161f621d/.claude-plugin/plugin.json
+/home/node/.claude/plugins/cache/anthropic-plugin-directory/commit-commands/1.0.1-03ee161f621d/LICENSE
+/home/node/.claude/plugins/cache/anthropic-plugin-directory/commit-commands/1.0.1-03ee161f621d/README.md
+/home/node/.claude/plugins/cache/anthropic-plugin-directory/commit-commands/1.0.1-03ee161f621d/commands/clean_gone.md
+/home/node/.claude/plugins/cache/anthropic-plugin-directory/commit-commands/1.0.1-03ee161f621d/commands/commit-push-pr.md
+/home/node/.claude/plugins/cache/anthropic-plugin-directory/commit-commands/1.0.1-03ee161f621d/commands/commit.md
+[exit 0 in 0.0s]
+
+$ for f in $(find ~/.claude/plugins/cache -path "*commit-commands*" -name "commit.md" | head -1); do echo "# $f"; cat "$f"; done
+# /home/node/.claude/plugins/cache/anthropic-plugin-directory/commit-commands/1.0.1-03ee161f621d/commands/commit.md
+---
+allowed-tools: Bash(git add:*), Bash(git status:*), Bash(git commit:*)
+description: Create a git commit
+---
+
+## Context
+
+- Current git status: !`git status`
+- Current git diff (staged and unstaged changes): !`git diff HEAD`
+- Current branch: !`git branch --show-current`
+- Recent commits: !`git log --oneline -10`
+
+## Your task
+
+Based on the above changes, create a single git commit.
+
+You have the capability to call multiple tools in a single response. Stage and create the commit using a single message. Do not use any other tools or do anything else. Do not send any other text or messages besides these tool calls.
+[exit 0 in 0.0s]
+
+$ cat $(find ~/.claude/plugins/cache -path "*commit-commands*" -name plugin.json | head -1)
+{
+  "name": "commit-commands",
+  "description": "Streamline your git workflow with simple commands for committing, pushing, and creating pull requests",
+  "version": "1.0.1",
+  "author": {
+    "name": "Anthropic",
+    "email": "support@anthropic.com"
+  }
+}
+
+[exit 0 in 0.0s]
+
+$ git status --short
+ M greet.js
+[exit 0 in 0.0s]
+
+$ claude -p "/commit-commands:commit"
+[exit 0 in 5s]
+
+$ git log --oneline
+39f12f1 Handle missing name in greet
+ccfc43e Add greet
+[exit 0 in 0.0s]
+
+$ git show --stat HEAD
+commit 39f12f125f7aaa1d6ca5b48f4d65105555b77ad7
+Author: lab <lab@example.com>
+Date:   Wed Dec 16 22:16:15 2026 +0000
+
+    Handle missing name in greet
+    
+    Return "Hello, stranger" when no name is provided.
+    
+    Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
+
+ greet.js | 1 +
+ 1 file changed, 1 insertion(+)
+[exit 0 in 0.0s]
+
+$ claude plugin disable commit-commands
+✔ Successfully disabled plugin: commit-commands (scope: user)
+[exit 0 in 0.6s]
+
+$ claude plugin list
+Installed plugins:
+
+  ❯ commit-commands@anthropic-plugin-directory
+    Version: 1.0.1-03ee161f621d
+    Scope: user
+    Status: ✘ disabled
+
+[exit 0 in 0.6s]
+
+$ claude plugin enable commit-commands
+✔ Successfully enabled plugin: commit-commands (scope: user)
+[exit 0 in 0.7s]
+
+$ claude plugin update commit-commands
+Checking for updates for plugin "commit-commands"…
+✔ commit-commands is already at the latest version (1.0.1-03ee161f621d).
+[exit 0 in 0.8s]
+
+$ claude plugin uninstall commit-commands
+✔ Successfully uninstalled plugin: commit-commands (scope: user)
+[exit 0 in 0.6s]
+
+$ claude plugin install commit-commands --scope project
+Installing plugin "commit-commands"...✔ Successfully installed plugin: commit-commands@anthropic-plugin-directory (scope: project)
+[exit 0 in 1.8s]
+
+$ cat .claude/settings.json
+{
+  "enabledPlugins": {
+    "commit-commands@anthropic-plugin-directory": true
+  }
+}
+[exit 0 in 0.0s]
+
+$ claude plugin uninstall commit-commands --scope project
+✔ Successfully uninstalled plugin: commit-commands (scope: project)
+[exit 0 in 0.5s]
+
+$ claude plugin list
+No plugins installed. Use `claude plugin install` to install a plugin.
+[exit 0 in 0.3s]
+
+$ cat ~/.claude/settings.json; ls -la .claude 2>/dev/null; cat .claude/settings.json 2>/dev/null
+{
+  "enabledPlugins": {}
+}
+total 4
+drwxr-xr-x 1 node node 26 Dec 16 22:16 .
+drwxr-xr-x 1 node node 38 Dec 16 22:16 ..
+-rw-r--r-- 1 node node 27 Dec 16 22:16 settings.json
+{
+  "enabledPlugins": {}
+}
+[exit 0 in 0.0s]
+
+$ find ~/.claude/plugins/cache -path "*commit-commands*" | head -5; du -sh ~/.claude/plugins
+/home/node/.claude/plugins/cache/anthropic-plugin-directory/commit-commands
+/home/node/.claude/plugins/cache/anthropic-plugin-directory/commit-commands/1.0.1-03ee161f621d
+/home/node/.claude/plugins/cache/anthropic-plugin-directory/commit-commands/1.0.1-03ee161f621d/.claude-plugin
+/home/node/.claude/plugins/cache/anthropic-plugin-directory/commit-commands/1.0.1-03ee161f621d/.claude-plugin/plugin.json
+/home/node/.claude/plugins/cache/anthropic-plugin-directory/commit-commands/1.0.1-03ee161f621d/LICENSE
+4.2M	/home/node/.claude/plugins
+[exit 0 in 0.0s]
+
+$ claude plugin list --available --json | python3 -c "import json,sys;d=json.load(sys.stdin);a=d.get(\"available\",d);print(type(d).__name__, list(d.keys()) if isinstance(d,dict) else len(d)); print(len(a)); [print(x.get(\"name\") or x.get(\"id\"), \"|\", (x.get(\"description\") or \"\")[:70]) for x in a[:12]]"
+dict ['installed', 'available']
+5516
+superpowers | Core skills library for Claude Code: TDD, debugging, collaboration pat
+frontend-design | Frontend design skill for UI/UX implementation
+design | Accelerate design workflows — critique, design system management, UX w
+small-business | Pre-built small business workflows to help you run and grow your busin
+playwright | Browser automation and end-to-end testing MCP server by Microsoft. Ena
+marketing | Create content, plan campaigns, and analyze performance across marketi
+humanizer-blader | Rewrite AI-sounding text so it reads like the writer without changing 
+engineering | Streamline engineering workflows — standups, code review, architecture
+vercel | Build and deploy web apps and agents
+remotion | Remotion video creation skills — best practices, animations, audio, ca
+social-media-skills | 106 social media skills for AI agents — strategy, writing, video, desi
+canva | Create, edit, review, resize, and brand-check Canva designs with the C
+[exit 0 in 0.7s]
+
