@@ -1,0 +1,36 @@
+{
+  "date": "2026-12-16",
+  "claude_code": "2.1.322",
+  "plugin": {
+    "name": "taste-skill",
+    "version": "2.5.1",
+    "repo": "https://github.com/Leonxlnx/taste-skill",
+    "commit": "952435f"
+  },
+  "prompt": "Build a landing page for an analytics tool. Plain HTML and CSS in index.html.",
+  "without_plugin": {
+    "wall_seconds": 148,
+    "model_seconds": 147,
+    "turns": 9,
+    "output_tokens": 16394,
+    "cache_read_tokens": 136869,
+    "cache_write_tokens": 36185,
+    "list_price_estimate_usd": 1.26,
+    "models": [
+      "claude-fable-5-2"
+    ]
+  },
+  "with_plugin": {
+    "wall_seconds": 4547,
+    "model_seconds": 708,
+    "turns": 68,
+    "output_tokens": 70973,
+    "cache_read_tokens": 9091731,
+    "cache_write_tokens": 284245,
+    "list_price_estimate_usd": 9.23,
+    "models": [
+      "claude-fable-5-2",
+      "claude-haiku-5-5"
+    ]
+  }
+}

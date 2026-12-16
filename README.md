@@ -1,0 +1,20 @@
+# Plugin Check
+
+Test runs behind the **Plugin Check** videos on [Tech Tip Shorts](https://www.youtube.com/@tech_tip_shorts): one Claude Code plugin or skill per episode, run for real.
+
+Each folder is one episode: the prompt we used, what the plugin added, the numbers from the run, and screenshots or files it produced.
+
+## How the tests are run
+
+- Every run happens in a throwaway container with nothing else on it, started fresh for each plugin.
+- When we compare "with" and "without" a plugin, both runs use the same prompt, the same Claude Code version and the same model.
+- Numbers (time, turns, tokens) are the ones Claude Code reports. Dollar figures are its list-price estimate, not a bill.
+- One run each. These are examples, not benchmarks: run it yourself before you rely on a number here.
+
+## Episodes
+
+| Episode | Plugin | Folder |
+| --- | --- | --- |
+| Taste skill: can a skill stop Claude Code making generic pages? | [Leonxlnx/taste-skill](https://github.com/Leonxlnx/taste-skill) 2.5.1 | [taste-skill](taste-skill/) |
+
+Plugins belong to their authors; we link to them rather than copy them here.
