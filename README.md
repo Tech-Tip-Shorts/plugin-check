@@ -15,6 +15,7 @@ Each folder is one episode: the prompt we used, what the plugin added, the numbe
 
 | Episode | Plugin | Folder |
 | --- | --- | --- |
+| Claude Code plugins, start to finish | commit-commands 1.0.1 (Anthropic's built-in directory) | [plugin-install](plugin-install/) |
 | Taste skill: can a skill stop Claude Code making generic pages? | [Leonxlnx/taste-skill](https://github.com/Leonxlnx/taste-skill) 2.5.1 | [taste-skill](taste-skill/) |
 
 Plugins belong to their authors; we link to them rather than copy them here.
