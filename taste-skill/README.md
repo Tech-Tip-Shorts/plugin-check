@@ -2,6 +2,8 @@
 
 Tested on December 16, 2026: Claude Code 2.1.322, [taste-skill](https://github.com/Leonxlnx/taste-skill) 2.5.1, the same model for both runs.
 
+> **Correction, December 17, 2026.** The run we call "without the skill" was not bare Claude Code. With no plugin installed, Claude loaded two skills that come with the Claude login we used: Anthropic's `frontend-design`, and `dataviz` for the chart. We found this in the session log a day later, when a second test showed the same thing. So read this page as taste-skill against Claude's built-in design skill, not against nothing. The times, costs and pages below are unchanged. Your own baseline may differ, depending on which skills your account has.
+
 ## The prompt
 
 ```
@@ -22,7 +24,7 @@ One thing `details` did not show: it listed `Hooks (0)`, but the skill's own `SK
 
 ## Results
 
-| | Without the skill | With the skill |
+| | Without taste-skill (built-in `frontend-design` fired) | With taste-skill |
 | --- | --- | --- |
 | Total time | 2 min 54 s | 58 min 39 s |
 | Time the model was working | 2 min 51 s | 12 min 21 s |
@@ -64,8 +66,8 @@ Whole page: [without](screenshots/without-skill-full.png), [with](screenshots/wi
 
 ## What we took from it
 
-The plain run was already far from a generic template. The skill's page is a different design that was checked in a browser at several widths and fixed until its checker passed, at a real cost in time, money and project size. Run your prompt plain first, then decide.
+The run without taste-skill was already far from a generic template, and it had help: Claude's built-in design skill. The skill's page is a different design that was checked in a browser at several widths and fixed until its checker passed, at a real cost in time, money and project size. Run your prompt without the plugin first, then decide.
 
 ## One run is one run
 
-We ran this test twice on the same day. The first time, the plain run took 2 min 28 s and the skill run took 75 min 47 s (11 min 48 s of model time), and both pages looked different from the ones here. The numbers above are from the second run. Treat them as an example, not a benchmark.
+We ran this test twice on the same day. The first time, the run without taste-skill took 2 min 28 s and the skill run took 75 min 47 s (11 min 48 s of model time), and both pages looked different from the ones here. The numbers above are from the second run. Treat them as an example, not a benchmark.
