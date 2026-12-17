@@ -1,0 +1,226 @@
+$ claude --version
+2.1.322 (Claude Code)
+[exit 0]
+
+$ claude plugin marketplace list
+Configured marketplaces:
+
+  ❯ anthropic-plugin-directory
+    Source: Built in (Anthropic Directory)
+
+[exit 0]
+
+$ ls ~/.claude/plugins/ 2>&1; ls ~/.claude/plugins/marketplaces 2>&1
+ls: cannot access '/home/node/.claude/plugins/': No such file or directory
+ls: cannot access '/home/node/.claude/plugins/marketplaces': No such file or directory
+[exit 2]
+
+$ cat ~/.claude/plugins/known_marketplaces.json 2>&1 | head -40
+cat: /home/node/.claude/plugins/known_marketplaces.json: No such file or directory
+[exit 0]
+
+$ claude plugin list --available --json 2>/dev/null | head -c 1500
+{
+  "installed": [],
+  "available": [
+    {
+      "pluginId": "superpowers@anthropic-plugin-directory",
+      "name": "superpowers",
+      "description": "Core skills library for Claude Code: TDD, debugging, collaboration patterns, and proven techniques",
+      "marketplaceName": "anthropic-plugin-directory",
+      "version": "7.1.0",
+      "source": {
+        "source": "url",
+        "url": "https://github.com/obra/superpowers.git",
+        "sha": "522986dabe61efd8bee711a6ffe30df679cf6195"
+      }
+    },
+    {
+      "pluginId": "frontend-design@anthropic-plugin-directory",
+      "name": "frontend-design",
+      "description": "Frontend design skill for UI/UX implementation",
+      "marketplaceName": "anthropic-plugin-directory",
+      "version": "1.1.1",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/anthropics/claude-plugins-official",
+        "path": "plugins/frontend-design",
+        "sha": "03ee161f621d745fa84a4b88e935cebdbf446fd3"
+      }
+    },
+    {
+      "pluginId": "design@anthropic-plugin-directory",
+      "name": "design",
+      "description": "Accelerate design workflows — critique, design system management, UX writing, accessibility audits, research synthesis, and dev handoff. From exploration to pixel-perfect specs.",
+      "marketplaceName": "anthropic-plugin-directory",
+      "version": "1.2.0",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/anthropics/knowledge-work-plugins",
+     [exit 0]
+
+$ claude plugin details commit-commands
+Plugin "commit-commands" not found. Run `claude plugin list` to see installed plugins, or pass --plugin-dir <path> to load one from disk.
+[exit 1]
+
+$ cd ~ && git clone --depth 1 https://github.com/anthropics/claude-plugins-official.git 2>&1 | tail -2
+Cloning into 'claude-plugins-official'...
+[exit 0]
+
+$ cd ~/claude-plugins-official && ls; ls plugins | head -40; ls plugins | wc -l; ls external_plugins 2>/dev/null | wc -l
+LICENSE
+README.md
+external_plugins
+plugins
+agent-sdk-dev
+champion-kit
+clangd-lsp
+claude-code-setup
+claude-for-manufacturing
+claude-md-management
+claude-security
+code-modernization
+code-review
+code-simplifier
+commit-commands
+csharp-lsp
+cwc-makers
+example-plugin
+explanatory-output-style
+feature-dev
+frontend-design
+gopls-lsp
+hookify
+jdtls-lsp
+kotlin-lsp
+learning-output-style
+lua-lsp
+math-olympiad
+math-proof
+mcp-server-dev
+mcp-tunnels
+php-lsp
+playground
+plugin-dev
+pr-review-toolkit
+project-artifact
+pyright-lsp
+ralph-loop
+receipts
+ruby-lsp
+rust-analyzer-lsp
+security-guidance
+session-report
+skill-creator
+43
+14
+[exit 0]
+
+$ cd ~/claude-plugins-official && find plugins/commit-commands -type f | sort && du -sh plugins/commit-commands
+plugins/commit-commands/.claude-plugin/plugin.json
+plugins/commit-commands/LICENSE
+plugins/commit-commands/README.md
+plugins/commit-commands/commands/clean_gone.md
+plugins/commit-commands/commands/commit-push-pr.md
+plugins/commit-commands/commands/commit.md
+36K	plugins/commit-commands
+[exit 0]
+
+$ cd ~/claude-plugins-official && cat plugins/commit-commands/.claude-plugin/plugin.json
+{
+  "name": "commit-commands",
+  "description": "Streamline your git workflow with simple commands for committing, pushing, and creating pull requests",
+  "version": "1.0.1",
+  "author": {
+    "name": "Anthropic",
+    "email": "support@anthropic.com"
+  }
+}
+
+[exit 0]
+
+$ cd ~/claude-plugins-official && grep -rn "hooks\|mcpServers" plugins/commit-commands --include=*.json | head; ls plugins/commit-commands/hooks plugins/commit-commands/.mcp.json 2>&1
+ls: cannot access 'plugins/commit-commands/hooks': No such file or directory
+ls: cannot access 'plugins/commit-commands/.mcp.json': No such file or directory
+[exit 2]
+
+$ cd ~/claude-plugins-official && claude --plugin-dir plugins/commit-commands plugin details commit-commands
+commit-commands 1.0.1
+  Description: Streamline your git workflow with simple commands for committing, pushing, and creating pull requests
+  Source: commit-commands@inline
+
+Component inventory
+  Skills (3)  clean_gone, commit, commit-push-pr
+  Agents (0)
+  Hooks (0)
+  MCP servers (0)
+  LSP servers (0)
+
+Projected token cost
+  Always-on:   ~105 tok   added to every session
+
+Per-component (rounded)
+  component       always-on  on-invoke
+  clean_gone            ~70       ~600
+  commit-push-pr        ~20       ~210
+  commit               < 20       ~180
+
+  On-invoke cost is paid each time a skill or agent fires.
+  Token counts are estimates and may differ from actual usage.
+[exit 0]
+
+$ claude plugin list
+No plugins installed. Use `claude plugin install` to install a plugin.
+[exit 0]
+
+$ claude plugin list --available --json | node -e "const d=JSON.parse(require(\"fs\").readFileSync(0,\"utf8\"));console.log(d.available.length+\" available\");console.log(JSON.stringify(d.available.find(p=>p.name===\"commit-commands\"),null,2))"
+5536 available
+{
+  "pluginId": "commit-commands@anthropic-plugin-directory",
+  "name": "commit-commands",
+  "description": "Streamline your git workflow with simple commands for committing, pushing, and creating pull requests",
+  "marketplaceName": "anthropic-plugin-directory",
+  "version": "1.0.1",
+  "source": {
+    "source": "git-subdir",
+    "url": "https://github.com/anthropics/claude-plugins-official",
+    "path": "plugins/commit-commands",
+    "sha": "03ee161f621d745fa84a4b88e935cebdbf446fd3"
+  }
+}
+[exit 0]
+
+$ cd ~/claude-plugins-official && git log -1 --format="%H %cd" --date=short && head -30 plugins/commit-commands/README.md
+03ee161f621d745fa84a4b88e935cebdbf446fd3 2026-12-16
+# Commit Commands Plugin
+
+Streamline your git workflow with simple commands for committing, pushing, and creating pull requests.
+
+## Overview
+
+The Commit Commands Plugin automates common git operations, reducing context switching and manual command execution. Instead of running multiple git commands, use a single slash command to handle your entire workflow.
+
+## Commands
+
+### `/commit`
+
+Creates a git commit with an automatically generated commit message based on staged and unstaged changes.
+
+**What it does:**
+1. Analyzes current git status
+2. Reviews both staged and unstaged changes
+3. Examines recent commit messages to match your repository's style
+4. Drafts an appropriate commit message
+5. Stages relevant files
+6. Creates the commit
+
+**Usage:**
+```bash
+/commit
+```
+
+**Example workflow:**
+```bash
+# Make some changes to your code
+[exit 0]
+
