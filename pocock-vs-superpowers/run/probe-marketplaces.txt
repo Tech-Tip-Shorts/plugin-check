@@ -1,0 +1,21 @@
+Probe in a fresh plugin lab container, 2026-12-18 about 14:52 UTC, after the first install attempt failed.
+Recorded from the session's command output; nothing else was installed in this container.
+
+$ claude plugin marketplace list
+Configured marketplaces:
+
+  ❯ anthropic-plugin-directory
+    Source: Built in (Anthropic Directory)
+
+$ claude plugin marketplace update claude-plugins-official
+Updating marketplace: claude-plugins-official...✘ Failed to update marketplace(s): Marketplace 'claude-plugins-official' not found. Available marketplaces: anthropic-plugin-directory
+
+Second probe container, about 14:54 UTC:
+$ claude plugin install superpowers@anthropic-plugin-directory
+✔ Successfully installed plugin: superpowers@anthropic-plugin-directory (scope: user)
+$ claude plugin install mattpocock-skills@anthropic-plugin-directory
+✘ Failed to install plugin "mattpocock-skills@anthropic-plugin-directory": Plugin "mattpocock-skills" not found in marketplace "anthropic-plugin-directory"
+$ claude plugin marketplace add anthropics/claude-plugins-official
+✔ Successfully added marketplace: claude-plugins-official (declared in user settings)
+$ claude plugin install mattpocock-skills@claude-plugins-official
+✔ Successfully installed plugin: mattpocock-skills@claude-plugins-official (scope: user)

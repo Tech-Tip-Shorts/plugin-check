@@ -19,5 +19,6 @@ Each folder is one episode: the prompt we used, what the plugin added, the numbe
 | Taste skill: can a skill stop Claude Code making generic pages? | [Leonxlnx/taste-skill](https://github.com/Leonxlnx/taste-skill) 2.5.1 | [taste-skill](taste-skill/) |
 | Three design skills and the built-in one, on one prompt | UI UX Pro Max 2.15.0, Impeccable 4.13.16, taste-skill 2.5.1 | [design-skills](design-skills/) |
 | Caveman: does it really save tokens? | [JuliusBrussee/caveman](https://github.com/JuliusBrussee/caveman) 5.1.0 (the skill; its proxy was not run) | [caveman](caveman/) |
+| Matt Pocock's skills vs Superpowers | [mattpocock/skills](https://github.com/mattpocock/skills) 1.3.1, [obra/superpowers](https://github.com/obra/superpowers) 7.1.0 | [pocock-vs-superpowers](pocock-vs-superpowers/) |
 
 Plugins belong to their authors; we link to them rather than copy them here.

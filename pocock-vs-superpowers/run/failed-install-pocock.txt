@@ -1,0 +1,7 @@
+$ claude plugin install mattpocock-skills@claude-plugins-official
+Installing plugin "mattpocock-skills@claude-plugins-official"...✘ Failed to install plugin "mattpocock-skills@claude-plugins-official": Plugin "mattpocock-skills" not found in marketplace "claude-plugins-official". Your local copy may be out of date — try `claude plugin marketplace update claude-plugins-official`.
+
+$ claude plugin details mattpocock-skills
+Plugin "mattpocock-skills" not found. Run `claude plugin list` to see installed plugins, or pass --plugin-dir <path> to load one from disk.
+$ claude plugin list
+No plugins installed. Use `claude plugin install` to install a plugin.

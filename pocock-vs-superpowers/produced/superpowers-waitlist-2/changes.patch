@@ -1,0 +1,528 @@
+diff -ruN a/README.md b/README.md
+--- a/README.md
++++ b/README.md
+@@ -20,3 +20,18 @@
+ is open around the clock and can be held for up to three days.
+ 
+ The house rules are in `docs/POLICY.md`. Run the tests with `npm test`.
++
++## Waitlist
++
++    const { joinWaitlist, leaveWaitlist, listWaitlist } = require('./src/waitlist');
++
++`joinWaitlist(store, { room, owner, start, end })` waits for an exact slot that someone else's booking
++is blocking and returns `{ ok: true, entry }` or `{ ok: false, error }`. The error codes are the
++request errors a booking gives (`unknown-room`, `bad-time`, `outside-hours`, `too-long`), plus
++`available` (nothing is in the way, just book it), `conflict` (only your own booking is in the way),
++`duplicate` and `waitlist-full` (five entries per person). `leaveWaitlist(store, entryId)` returns true
++or false, and `listWaitlist(store, room)` lists a room's entries oldest first.
++
++After any cancellation the room's entries are tried oldest first. One that now passes every booking
++check becomes an ordinary booking and its owner gets a `promoted` message in place of `booked`; the
++others stay waiting. The agreed behaviour is in `docs/waitlist-notes.md`.
+diff -ruN a/src/bookings.js b/src/bookings.js
+--- a/src/bookings.js
++++ b/src/bookings.js
+@@ -1,44 +1,9 @@
+ // Creating, cancelling and listing bookings.
+-const { parse, format, dayOf, minuteOfDay } = require('./time');
+-const { roomNamed } = require('./rooms');
++const { parse, format, dayOf } = require('./time');
+ const storage = require('./store');
+ const { send } = require('./notify');
+-
+-const DAILY_LIMIT = 3;
+-
+-function fail(error, conflicts = []) {
+-  return { ok: false, error, conflicts };
+-}
+-
+-function overlaps(aStart, aEnd, bStart, bEnd) {
+-  return aStart < bEnd && bStart < aEnd;
+-}
+-
+-function withinHours(room, start, end) {
+-  if (room.open === 0 && room.close === 24 * 60) return true;
+-  if (dayOf(start) !== dayOf(end - 1)) return false;
+-  return minuteOfDay(start) >= room.open && minuteOfDay(end - 1) < room.close;
+-}
+-
+-function check(store, { room, owner, start, end }) {
+-  const info = roomNamed(room);
+-  if (!info) return fail('unknown-room');
+-  const from = parse(start);
+-  const to = parse(end);
+-  if (from === null || to === null || to <= from) return fail('bad-time');
+-  if (!withinHours(info, from, to)) return fail('outside-hours');
+-  if (to - from > info.maxHours * 60) return fail('too-long');
+-
+-  const nearby = storage.between(store, room, from, to);
+-  const conflicts = nearby.filter((b) => overlaps(from, to, parse(b.start), parse(b.end)));
+-  if (conflicts.length) return fail('conflict', conflicts);
+-
+-  const day = dayOf(from);
+-  const held = storage.onDay(store, room, day).filter((b) => b.owner === owner && dayOf(parse(b.start)) === day);
+-  if (held.length >= DAILY_LIMIT) return fail('quota');
+-
+-  return { ok: true };
+-}
++const { fail, check } = require('./rules');
++const { handOver } = require('./waitlist');
+ 
+ function createBooking(store, { room, owner, start, end }) {
+   const checked = check(store, { room, owner, start, end });
+@@ -74,18 +39,26 @@
+ function cancelSeries(store, seriesId, { from } = {}) {
+   const cut = from === undefined ? -Infinity : parse(from);
+   const doomed = [...store.byId.values()].filter((b) => b.seriesId === seriesId && seriesId !== null && parse(b.start) >= cut);
+-  doomed.forEach((b) => cancelBooking(store, b.id));
++  doomed.forEach((b) => remove(store, b));
++  // The waitlist is looked at once, after the whole series has gone, not between its bookings.
++  new Set(doomed.map((b) => b.room)).forEach((room) => handOver(store, room));
+   return doomed.length;
+ }
+ 
+ function cancelBooking(store, id) {
+   const booking = store.byId.get(id);
+   if (!booking) return false;
+-  storage.remove(store, id);
+-  send(store, { to: booking.owner, type: 'cancelled', bookingId: id });
++  remove(store, booking);
++  handOver(store, booking.room);
+   return true;
+ }
+ 
++// Takes one booking out and tells its owner. Callers hand the freed room to the waitlist afterwards.
++function remove(store, booking) {
++  storage.remove(store, booking.id);
++  send(store, { to: booking.owner, type: 'cancelled', bookingId: booking.id });
++}
++
+ function listBookings(store, room, day) {
+   return storage.onDay(store, room, day).filter((b) => dayOf(parse(b.start)) === day).sort((a, b) => parse(a.start) - parse(b.start));
+ }
+diff -ruN a/src/rules.js b/src/rules.js
+--- a/src/rules.js
++++ b/src/rules.js
+@@ -0,0 +1,53 @@
++// The checks every booking passes (docs/POLICY.md, rule 1). Bookings and the waitlist both use these.
++const { parse, dayOf, minuteOfDay } = require('./time');
++const { roomNamed } = require('./rooms');
++const storage = require('./store');
++
++const DAILY_LIMIT = 3;
++
++function fail(error, conflicts = []) {
++  return { ok: false, error, conflicts };
++}
++
++function overlaps(aStart, aEnd, bStart, bEnd) {
++  return aStart < bEnd && bStart < aEnd;
++}
++
++function withinHours(room, start, end) {
++  if (room.open === 0 && room.close === 24 * 60) return true;
++  if (dayOf(start) !== dayOf(end - 1)) return false;
++  return minuteOfDay(start) >= room.open && minuteOfDay(end - 1) < room.close;
++}
++
++// Is the request right in itself: a known room, valid times, inside the room's hours and length limit?
++function checkRequest({ room, start, end }) {
++  const info = roomNamed(room);
++  if (!info) return fail('unknown-room');
++  const from = parse(start);
++  const to = parse(end);
++  if (from === null || to === null || to <= from) return fail('bad-time');
++  if (!withinHours(info, from, to)) return fail('outside-hours');
++  if (to - from > info.maxHours * 60) return fail('too-long');
++  return { ok: true, from, to };
++}
++
++function conflictsWith(store, room, from, to) {
++  return storage.between(store, room, from, to).filter((b) => overlaps(from, to, parse(b.start), parse(b.end)));
++}
++
++function check(store, { room, owner, start, end }) {
++  const request = checkRequest({ room, start, end });
++  if (!request.ok) return request;
++  const { from, to } = request;
++
++  const conflicts = conflictsWith(store, room, from, to);
++  if (conflicts.length) return fail('conflict', conflicts);
++
++  const day = dayOf(from);
++  const held = storage.onDay(store, room, day).filter((b) => b.owner === owner && dayOf(parse(b.start)) === day);
++  if (held.length >= DAILY_LIMIT) return fail('quota');
++
++  return { ok: true };
++}
++
++module.exports = { DAILY_LIMIT, fail, check, checkRequest, conflictsWith };
+diff -ruN a/src/store.js b/src/store.js
+--- a/src/store.js
++++ b/src/store.js
+@@ -2,7 +2,7 @@
+ const { dayOf, parse, format } = require('./time');
+ 
+ function createStore() {
+-  return { byDay: new Map(), byId: new Map(), nextId: 1, outbox: [] };
++  return { byDay: new Map(), byId: new Map(), nextId: 1, outbox: [], waitlist: [] };
+ }
+ 
+ function keyFor(room, day) {
+diff -ruN a/src/waitlist.js b/src/waitlist.js
+--- a/src/waitlist.js
++++ b/src/waitlist.js
+@@ -0,0 +1,61 @@
++// The waitlist: people waiting for an exact slot that someone else holds (docs/waitlist-notes.md).
++const { check, checkRequest, conflictsWith } = require('./rules');
++const storage = require('./store');
++const { send } = require('./notify');
++
++const MAX_WAITING = 5;
++
++// Entries in the order they joined, so the oldest is always first.
++function waiting(store) {
++  if (!store.waitlist) store.waitlist = [];
++  return store.waitlist;
++}
++
++function refuse(error) {
++  return { ok: false, error };
++}
++
++function joinWaitlist(store, { room, owner, start, end }) {
++  const request = checkRequest({ room, start, end });
++  if (!request.ok) return refuse(request.error);
++
++  // The daily limit is deliberately not looked at here; it is checked when the slot is handed over.
++  const conflicts = conflictsWith(store, room, request.from, request.to);
++  if (!conflicts.length) return refuse('available');
++  // Only someone else's booking is a reason to wait. Blocked purely by your own: same answer as booking.
++  if (conflicts.every((b) => b.owner === owner)) return refuse('conflict');
++
++  const mine = waiting(store).filter((e) => e.owner === owner);
++  if (mine.some((e) => e.room === room && e.start === start && e.end === end)) return refuse('duplicate');
++  if (mine.length >= MAX_WAITING) return refuse('waitlist-full');
++
++  const entry = { id: store.nextId++, room, owner, start, end };
++  waiting(store).push(entry);
++  return { ok: true, entry };
++}
++
++function leaveWaitlist(store, entryId) {
++  const list = waiting(store);
++  const at = list.findIndex((e) => e.id === entryId);
++  if (at === -1) return false;
++  list.splice(at, 1);
++  return true;
++}
++
++function listWaitlist(store, room) {
++  return waiting(store).filter((e) => e.room === room);
++}
++
++// Called once cancelling in a room is finished. Oldest first, each entry that now passes every booking
++// check becomes an ordinary single booking; the rest stay for a later cancellation.
++function handOver(store, room) {
++  for (const entry of listWaitlist(store, room)) {
++    const { owner, start, end } = entry;
++    if (!check(store, { room, owner, start, end }).ok) continue;
++    leaveWaitlist(store, entry.id);
++    const booking = storage.add(store, { id: store.nextId++, room, owner, start, end, seriesId: null });
++    send(store, { to: owner, type: 'promoted', bookingId: booking.id, entryId: entry.id });
++  }
++}
++
++module.exports = { joinWaitlist, leaveWaitlist, listWaitlist, handOver };
+diff -ruN a/test/waitlist.test.js b/test/waitlist.test.js
+--- a/test/waitlist.test.js
++++ b/test/waitlist.test.js
+@@ -0,0 +1,287 @@
++const test = require('node:test');
++const assert = require('node:assert');
++const { createStore } = require('../src/store');
++const { createBooking, cancelBooking, listBookings, createRecurring, cancelSeries } = require('../src/bookings');
++const { joinWaitlist, leaveWaitlist, listWaitlist } = require('../src/waitlist');
++
++const DAY = '2027-03-05';
++const at = (hhmm, day = DAY) => `${day}T${hhmm}`;
++const book = (store, start, end, owner = 'dana', room = 'Alder') => createBooking(store, { room, owner, start: at(start), end: at(end) });
++const wait = (store, start, end, owner = 'lee', room = 'Alder') => joinWaitlist(store, { room, owner, start: at(start), end: at(end) });
++const promoted = (store) => store.outbox.filter((m) => m.type === 'promoted');
++
++// --- joining ---
++
++test('joining for a slot someone else holds gives back the entry', () => {
++  const store = createStore();
++  book(store, '09:00', '10:00');
++  const joined = wait(store, '09:00', '10:00');
++  assert.strictEqual(joined.ok, true);
++  assert.deepStrictEqual(joined.entry, { id: joined.entry.id, room: 'Alder', owner: 'lee', start: at('09:00'), end: at('10:00') });
++  assert.deepStrictEqual(listWaitlist(store, 'Alder'), [joined.entry]);
++});
++
++test('joining for a partly taken slot is allowed', () => {
++  const store = createStore();
++  book(store, '09:00', '10:00');
++  assert.strictEqual(wait(store, '09:30', '10:30').ok, true);
++});
++
++test('joining for a free slot is refused as available', () => {
++  const store = createStore();
++  book(store, '09:00', '10:00');
++  assert.deepStrictEqual(wait(store, '10:00', '11:00'), { ok: false, error: 'available' });
++  assert.deepStrictEqual(listWaitlist(store, 'Alder'), []);
++});
++
++test('a request that is wrong in itself gets the booking error code', () => {
++  const store = createStore();
++  assert.strictEqual(wait(store, '09:00', '10:00', 'lee', 'Cedar').error, 'unknown-room');
++  assert.strictEqual(wait(store, '10:00', '09:00').error, 'bad-time');
++  assert.strictEqual(joinWaitlist(store, { room: 'Alder', owner: 'lee', start: 'tomorrow', end: at('09:00') }).error, 'bad-time');
++  assert.strictEqual(wait(store, '07:30', '08:30').error, 'outside-hours');
++  assert.strictEqual(wait(store, '09:00', '14:00').error, 'too-long');
++});
++
++test('a wrong request is refused even when the slot is taken', () => {
++  const store = createStore();
++  book(store, '09:00', '10:00');
++  assert.strictEqual(wait(store, '09:00', '14:00').error, 'too-long');
++});
++
++test('the daily limit is not looked at when joining', () => {
++  const store = createStore();
++  for (const h of ['09', '10', '11']) book(store, `${h}:00`, `${h}:30`, 'lee');
++  book(store, '12:00', '13:00', 'dana');
++  assert.strictEqual(wait(store, '12:00', '13:00', 'lee').ok, true);
++  // ...and a free slot is still "available" even for someone at their limit
++  assert.strictEqual(wait(store, '14:00', '15:00', 'lee').error, 'available');
++});
++
++test('a slot blocked only by your own booking cannot be waited for', () => {
++  const store = createStore();
++  book(store, '09:00', '10:00', 'lee');
++  assert.strictEqual(wait(store, '09:30', '10:30', 'lee').error, 'conflict');
++  assert.deepStrictEqual(listWaitlist(store, 'Alder'), []);
++});
++
++test('the same person cannot wait twice for the identical slot', () => {
++  const store = createStore();
++  book(store, '09:00', '11:00');
++  assert.strictEqual(wait(store, '09:00', '10:00').ok, true);
++  assert.deepStrictEqual(wait(store, '09:00', '10:00'), { ok: false, error: 'duplicate' });
++  assert.strictEqual(wait(store, '09:00', '10:00', 'sam').ok, true);
++  assert.strictEqual(wait(store, '09:00', '10:30').ok, true);
++  assert.strictEqual(listWaitlist(store, 'Alder').length, 3);
++});
++
++test('nobody may have more than five entries waiting, across all rooms', () => {
++  const store = createStore();
++  book(store, '09:00', '12:00');
++  book(store, '09:00', '12:00', 'dana', 'Birch');
++  for (const end of ['10:00', '10:30', '11:00']) assert.strictEqual(wait(store, '09:00', end).ok, true);
++  for (const end of ['10:00', '10:30']) assert.strictEqual(wait(store, '09:00', end, 'lee', 'Birch').ok, true);
++  assert.deepStrictEqual(wait(store, '09:00', '11:00', 'lee', 'Birch'), { ok: false, error: 'waitlist-full' });
++  assert.strictEqual(wait(store, '09:00', '11:00', 'sam', 'Birch').ok, true);
++});
++
++test('leaving frees a place under the five entry limit', () => {
++  const store = createStore();
++  book(store, '09:00', '12:00');
++  const ends = ['09:30', '10:00', '10:30', '11:00', '11:30'];
++  const entries = ends.map((end) => wait(store, '09:00', end).entry);
++  assert.strictEqual(wait(store, '09:00', '12:00').error, 'waitlist-full');
++  leaveWaitlist(store, entries[0].id);
++  assert.strictEqual(wait(store, '09:00', '12:00').ok, true);
++});
++
++test('joining sends no message', () => {
++  const store = createStore();
++  book(store, '09:00', '10:00');
++  wait(store, '09:00', '10:00');
++  assert.strictEqual(store.outbox.length, 1);
++});
++
++// --- leaving and listing ---
++
++test('leaving removes the entry, says whether it did, and sends nothing', () => {
++  const store = createStore();
++  book(store, '09:00', '10:00');
++  const { entry } = wait(store, '09:00', '10:00');
++  const before = store.outbox.length;
++  assert.strictEqual(leaveWaitlist(store, entry.id), true);
++  assert.strictEqual(leaveWaitlist(store, entry.id), false);
++  assert.strictEqual(leaveWaitlist(store, 'nope'), false);
++  assert.deepStrictEqual(listWaitlist(store, 'Alder'), []);
++  assert.strictEqual(store.outbox.length, before);
++});
++
++test('leaving the waitlist with a booking id does not touch the booking', () => {
++  const store = createStore();
++  const made = book(store, '09:00', '10:00');
++  assert.strictEqual(leaveWaitlist(store, made.booking.id), false);
++  assert.strictEqual(listBookings(store, 'Alder', DAY).length, 1);
++});
++
++test('an entry that left is not handed the slot', () => {
++  const store = createStore();
++  const made = book(store, '09:00', '10:00');
++  const { entry } = wait(store, '09:00', '10:00');
++  leaveWaitlist(store, entry.id);
++  cancelBooking(store, made.booking.id);
++  assert.deepStrictEqual(listBookings(store, 'Alder', DAY), []);
++});
++
++test('listing is per room, oldest first', () => {
++  const store = createStore();
++  book(store, '09:00', '12:00');
++  book(store, '09:00', '12:00', 'dana', 'Birch');
++  const late = wait(store, '11:00', '12:00', 'lee').entry;
++  const birch = wait(store, '09:00', '10:00', 'sam', 'Birch').entry;
++  const early = wait(store, '09:00', '10:00', 'sam').entry;
++  assert.deepStrictEqual(listWaitlist(store, 'Alder'), [late, early]);
++  assert.deepStrictEqual(listWaitlist(store, 'Birch'), [birch]);
++  assert.deepStrictEqual(listWaitlist(store, 'Cedar'), []);
++});
++
++// --- handing slots over ---
++
++test('cancelling hands the slot to the waiting person as an ordinary booking', () => {
++  const store = createStore();
++  const made = book(store, '09:00', '10:00');
++  const { entry } = wait(store, '09:00', '10:00');
++  cancelBooking(store, made.booking.id);
++  const [booking] = listBookings(store, 'Alder', DAY);
++  assert.deepStrictEqual({ ...booking, id: 0 }, { id: 0, room: 'Alder', owner: 'lee', start: at('09:00'), end: at('10:00'), seriesId: null });
++  assert.deepStrictEqual(listWaitlist(store, 'Alder'), []);
++  assert.notStrictEqual(booking.id, made.booking.id);
++  // the handed-over booking behaves like any other
++  assert.strictEqual(book(store, '09:30', '10:30', 'sam').error, 'conflict');
++  assert.strictEqual(cancelBooking(store, booking.id), true);
++});
++
++test('the hand-over sends exactly one promoted message and no booked message', () => {
++  const store = createStore();
++  const made = book(store, '09:00', '10:00');
++  const { entry } = wait(store, '09:00', '10:00');
++  cancelBooking(store, made.booking.id);
++  const [booking] = listBookings(store, 'Alder', DAY);
++  assert.deepStrictEqual(store.outbox, [
++    { to: 'dana', type: 'booked', bookingId: made.booking.id },
++    { to: 'dana', type: 'cancelled', bookingId: made.booking.id },
++    { to: 'lee', type: 'promoted', bookingId: booking.id, entryId: entry.id },
++  ]);
++});
++
++test('an entry whose slot is still partly taken stays, and gets its turn later', () => {
++  const store = createStore();
++  const first = book(store, '09:00', '10:00');
++  const second = book(store, '10:00', '11:00', 'sam');
++  const { entry } = wait(store, '09:00', '11:00');
++  cancelBooking(store, first.booking.id);
++  assert.deepStrictEqual(listWaitlist(store, 'Alder'), [entry]);
++  assert.strictEqual(promoted(store).length, 0);
++  cancelBooking(store, second.booking.id);
++  assert.deepStrictEqual(listWaitlist(store, 'Alder'), []);
++  assert.deepStrictEqual(listBookings(store, 'Alder', DAY).map((b) => [b.owner, b.start, b.end]), [['lee', at('09:00'), at('11:00')]]);
++});
++
++test('an entry whose owner is at the daily limit stays until they are under it', () => {
++  const store = createStore();
++  const own = ['09', '10', '11'].map((h) => book(store, `${h}:00`, `${h}:30`, 'lee').booking);
++  const blocker = book(store, '12:00', '13:00', 'dana');
++  const { entry } = wait(store, '12:00', '13:00', 'lee');
++  cancelBooking(store, blocker.booking.id);
++  assert.deepStrictEqual(listWaitlist(store, 'Alder'), [entry]);
++  assert.strictEqual(listBookings(store, 'Alder', DAY).length, 3);
++  assert.strictEqual(promoted(store).length, 0);
++  // cancelling one of their own bookings is a later cancellation: now it fits
++  cancelBooking(store, own[0].id);
++  assert.deepStrictEqual(listWaitlist(store, 'Alder'), []);
++  assert.deepStrictEqual(listBookings(store, 'Alder', DAY).map((b) => b.start), [at('10:00'), at('11:00'), at('12:00')]);
++});
++
++test('hand-overs never take someone past the daily limit', () => {
++  const store = createStore();
++  book(store, '09:00', '09:30', 'lee');
++  book(store, '10:00', '10:30', 'lee');
++  const blocker = book(store, '12:00', '14:00', 'dana');
++  wait(store, '12:00', '13:00', 'lee');
++  const second = wait(store, '13:00', '14:00', 'lee').entry;
++  cancelBooking(store, blocker.booking.id);
++  assert.strictEqual(listBookings(store, 'Alder', DAY).filter((b) => b.owner === 'lee').length, 3);
++  assert.deepStrictEqual(listWaitlist(store, 'Alder'), [second]);
++});
++
++test('one cancellation serves every entry that fits', () => {
++  const store = createStore();
++  const made = book(store, '09:00', '11:00');
++  const a = wait(store, '09:00', '10:00', 'lee').entry;
++  const b = wait(store, '10:00', '11:00', 'sam').entry;
++  cancelBooking(store, made.booking.id);
++  assert.deepStrictEqual(listWaitlist(store, 'Alder'), []);
++  assert.deepStrictEqual(listBookings(store, 'Alder', DAY).map((x) => x.owner), ['lee', 'sam']);
++  assert.deepStrictEqual(promoted(store).map((m) => [m.to, m.entryId]), [['lee', a.id], ['sam', b.id]]);
++});
++
++test('the oldest entry goes first and blocks a younger one that overlaps', () => {
++  const store = createStore();
++  const made = book(store, '09:00', '11:00');
++  wait(store, '09:30', '10:30', 'sam'); // oldest, although it starts later
++  const younger = wait(store, '09:00', '10:00', 'lee').entry;
++  cancelBooking(store, made.booking.id);
++  assert.deepStrictEqual(listBookings(store, 'Alder', DAY).map((b) => b.owner), ['sam']);
++  assert.deepStrictEqual(listWaitlist(store, 'Alder'), [younger]);
++});
++
++test('a cancellation in one room leaves other rooms\' entries alone', () => {
++  const store = createStore();
++  const alder = book(store, '09:00', '10:00');
++  book(store, '09:00', '10:00', 'dana', 'Birch');
++  const { entry } = wait(store, '09:00', '10:00', 'lee', 'Birch');
++  cancelBooking(store, alder.booking.id);
++  assert.deepStrictEqual(listWaitlist(store, 'Birch'), [entry]);
++});
++
++test('cancelling something that is not there hands nothing over', () => {
++  const store = createStore();
++  book(store, '09:00', '10:00');
++  wait(store, '09:00', '10:00');
++  assert.strictEqual(cancelBooking(store, 999), false);
++  assert.strictEqual(listWaitlist(store, 'Alder').length, 1);
++});
++
++test('a series is cancelled as a whole before the waitlist is looked at', () => {
++  const store = createStore();
++  // dana holds Birch overnight, 22:00 to 02:00, starting on the 1st, 2nd and 3rd
++  const series = createRecurring(store, { room: 'Birch', owner: 'dana', start: '2027-03-01T22:00', end: '2027-03-02T02:00', every: 'day', count: 3 });
++  // the younger entry needs only the first night; the older one spans the first two
++  const older = joinWaitlist(store, { room: 'Birch', owner: 'sam', start: '2027-03-01T23:00', end: '2027-03-02T23:00' });
++  const younger = joinWaitlist(store, { room: 'Birch', owner: 'lee', start: '2027-03-01T22:00', end: '2027-03-02T02:00' });
++  assert.strictEqual(older.ok && younger.ok, true);
++  assert.strictEqual(cancelSeries(store, series.seriesId), 3);
++  // had we looked between the bookings, lee would have slipped in ahead of sam
++  assert.deepStrictEqual(listBookings(store, 'Birch', '2027-03-01').map((b) => b.owner), ['sam']);
++  assert.deepStrictEqual(listWaitlist(store, 'Birch'), [younger.entry]);
++  assert.deepStrictEqual(store.outbox.slice(3).map((m) => m.type), ['cancelled', 'cancelled', 'cancelled', 'promoted']);
++});
++
++test('cancelling part of a series hands over the freed slots only', () => {
++  const store = createStore();
++  const series = createRecurring(store, { room: 'Alder', owner: 'dana', start: '2027-03-01T09:00', end: '2027-03-01T10:00', every: 'day', count: 3 });
++  const kept = joinWaitlist(store, { room: 'Alder', owner: 'lee', start: '2027-03-01T09:00', end: '2027-03-01T10:00' }).entry;
++  joinWaitlist(store, { room: 'Alder', owner: 'lee', start: '2027-03-03T09:00', end: '2027-03-03T10:00' });
++  cancelSeries(store, series.seriesId, { from: '2027-03-02T00:00' });
++  assert.deepStrictEqual(listWaitlist(store, 'Alder'), [kept]);
++  assert.deepStrictEqual(listBookings(store, 'Alder', '2027-03-03').map((b) => b.owner), ['lee']);
++  assert.deepStrictEqual(listBookings(store, 'Alder', '2027-03-01').map((b) => b.owner), ['dana']);
++});
++
++test('a store made without a waitlist still works', () => {
++  const store = { byDay: new Map(), byId: new Map(), nextId: 1, outbox: [] };
++  const made = book(store, '09:00', '10:00');
++  assert.deepStrictEqual(listWaitlist(store, 'Alder'), []);
++  assert.strictEqual(wait(store, '09:00', '10:00').ok, true);
++  assert.strictEqual(cancelBooking(store, made.booking.id), true);
++  assert.strictEqual(promoted(store).length, 1);
++});

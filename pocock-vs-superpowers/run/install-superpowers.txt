@@ -1,0 +1,45 @@
+$ claude plugin install superpowers@anthropic-plugin-directory
+Installing plugin "superpowers@anthropic-plugin-directory"...✔ Successfully installed plugin: superpowers@anthropic-plugin-directory (scope: user)
+$ claude plugin details superpowers
+Superpowers (superpowers) 7.1.0
+  Description: Core skills library for Claude Code: TDD, debugging, collaboration patterns, and proven techniques
+  Source: superpowers@anthropic-plugin-directory
+
+Component inventory
+  Skills (15)  brainstorming, diagnosing-superpowers, dispatching-parallel-agents, executing-plans, finishing-a-development-branch, receiving-code-review, requesting-code-review, subagent-driven-development, systematic-debugging, test-driven-development, using-git-worktrees, using-superpowers, verification-before-completion, writing-plans, writing-skills
+  Agents (0)
+  Hooks (1)  SessionStart  (harness-only — no model context cost)
+  MCP servers (0)
+  LSP servers (0)
+
+Projected token cost
+  Always-on:   ~848 tok   added to every session
+
+Per-component (rounded)
+  component                       always-on  on-invoke
+  brainstorming                         ~70      ~6.3k
+  diagnosing-superpowers               ~120      ~2.3k
+  dispatching-parallel-agents           ~40      ~2.1k
+  executing-plans                       ~60      ~7.1k
+  finishing-a-development-branch        ~40        ~4k
+  receiving-code-review                 ~80      ~2.1k
+  requesting-code-review                ~40       ~850
+  subagent-driven-development           ~40      ~7.1k
+  systematic-debugging                  ~40      ~3.4k
+  test-driven-development               ~40      ~3.4k
+  using-git-worktrees                   ~70        ~3k
+  using-superpowers                     ~60      ~1.1k
+  verification-before-completion        ~80      ~1.2k
+  writing-plans                         ~30      ~3.7k
+  writing-skills                        ~40        ~6k
+
+  On-invoke cost is paid each time a skill or agent fires.
+  Token counts are estimates and may differ from actual usage.
+$ claude plugin list
+Installed plugins:
+
+  ❯ superpowers@anthropic-plugin-directory
+    Version: 7.1.0-522986dabe61
+    Scope: user
+    Status: ✔ enabled
+

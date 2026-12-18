@@ -1,0 +1,292 @@
+diff -ruN a/README.md b/README.md
+--- a/README.md
++++ b/README.md
+@@ -13,6 +13,16 @@
+ `unknown-room`, `bad-time`, `outside-hours`, `too-long` and `conflict`. A booking runs from its start
+ up to, but not including, its end, so two bookings may sit back to back.
+ 
++`createRecurring(store, { room, owner, start, end, every, count })` books a series: `count` occurrences
++(1 to 52), the first from `start` to `end` and each next one a day (`every: 'day'`) or a week
++(`every: 'week'`) later. It is all or nothing. On success it returns `{ ok: true, seriesId, bookings }`;
++otherwise `{ ok: false, error, conflicts }` with the same error codes, plus `bad-recurrence` for a bad
++`every` or `count`. `conflicts` lists every existing booking in the way of any occurrence. Each booking
++carries its `seriesId`, which is `null` for a single booking.
++
++`cancelSeries(store, seriesId, { from })` cancels the occurrences that start at or after `from`, or
++the whole series when `from` is left out, and returns how many it cancelled.
++
+ Rooms are in `src/rooms.js`. Alder is a small room open 08:00 to 18:00. Birch is the event room: it
+ is open around the clock and can be held for up to three days.
+ 
+diff -ruN a/src/bookings.js b/src/bookings.js
+--- a/src/bookings.js
++++ b/src/bookings.js
+@@ -1,5 +1,5 @@
+ // Creating, cancelling and listing bookings.
+-const { parse, dayOf, minuteOfDay } = require('./time');
++const { parse, format, dayOf, minuteOfDay } = require('./time');
+ const { roomNamed } = require('./rooms');
+ const storage = require('./store');
+ 
+@@ -17,29 +17,91 @@
+   return minuteOfDay(start) >= room.open && minuteOfDay(end - 1) < room.close;
+ }
+ 
++// Checks one slot against the room's rules. Returns an error code, or null when the slot is allowed.
++function slotError(info, from, to) {
++  if (from === null || to === null || to <= from) return 'bad-time';
++  if (!withinHours(info, from, to)) return 'outside-hours';
++  if (to - from > info.maxHours * 60) return 'too-long';
++  return null;
++}
++
++function conflictsWith(store, room, from, to) {
++  return storage.between(store, room, from, to).filter((b) => overlaps(from, to, parse(b.start), parse(b.end)));
++}
++
+ function createBooking(store, { room, owner, start, end }) {
+   const info = roomNamed(room);
+   if (!info) return fail('unknown-room');
+   const from = parse(start);
+   const to = parse(end);
+-  if (from === null || to === null || to <= from) return fail('bad-time');
+-  if (!withinHours(info, from, to)) return fail('outside-hours');
+-  if (to - from > info.maxHours * 60) return fail('too-long');
++  const error = slotError(info, from, to);
++  if (error) return fail(error);
+ 
+-  const nearby = storage.between(store, room, from, to);
+-  const conflicts = nearby.filter((b) => overlaps(from, to, parse(b.start), parse(b.end)));
++  const conflicts = conflictsWith(store, room, from, to);
+   if (conflicts.length) return fail('conflict', conflicts);
+ 
+-  const booking = { id: store.nextId++, room, owner, start, end };
++  const booking = { id: store.nextId++, room, owner, start, end, seriesId: null };
+   return { ok: true, booking: storage.add(store, booking) };
+ }
+ 
++const STEP = { day: 1440, week: 7 * 1440 };
++const MAX_OCCURRENCES = 52;
++
++// Books `count` slots, one day or one week apart. All or nothing: every occurrence is checked
++// before any is stored.
++function createRecurring(store, { room, owner, start, end, every, count } = {}) {
++  const step = Object.prototype.hasOwnProperty.call(STEP, every) ? STEP[every] : null;
++  if (step === null || !Number.isInteger(count) || count < 1 || count > MAX_OCCURRENCES) return fail('bad-recurrence');
++  const info = roomNamed(room);
++  if (!info) return fail('unknown-room');
++  const from = parse(start);
++  const to = parse(end);
++  if (from === null || to === null) return fail('bad-time');
++
++  const slots = [];
++  for (let i = 0; i < count; i++) {
++    const slot = { from: from + i * step, to: to + i * step };
++    const error = slotError(info, slot.from, slot.to);
++    if (error) return fail(error);
++    // A later occurrence can run past the last year a time string can hold.
++    slot.start = format(slot.from);
++    slot.end = format(slot.to);
++    if (parse(slot.start) !== slot.from || parse(slot.end) !== slot.to) return fail('bad-time');
++    slots.push(slot);
++  }
++
++  const conflicts = new Map();
++  for (const slot of slots) for (const b of conflictsWith(store, room, slot.from, slot.to)) conflicts.set(b.id, b);
++  // An occurrence longer than the gap between occurrences runs into the next one. Booked one by
++  // one, the second would be a conflict, so that is the code; `conflicts` still lists only
++  // existing bookings, so it may be empty here.
++  const selfOverlap = count > 1 && to - from > step;
++  if (conflicts.size || selfOverlap) return fail('conflict', [...conflicts.values()]);
++
++  if (!store.nextSeriesId) store.nextSeriesId = 1;
++  const seriesId = store.nextSeriesId++;
++  const bookings = slots.map((slot) => storage.add(store, { id: store.nextId++, room, owner, start: slot.start, end: slot.end, seriesId }));
++  return { ok: true, seriesId, bookings };
++}
++
+ function cancelBooking(store, id) {
+   return storage.remove(store, id);
+ }
+ 
++// Cancels the occurrences of a series that start at or after `from`; all of them when `from` is
++// left out. Returns how many were cancelled. A `from` that is not a valid time cancels nothing.
++function cancelSeries(store, seriesId, { from } = {}) {
++  if (seriesId === null || seriesId === undefined) return 0;
++  const all = from === undefined || from === null;
++  const cutoff = all ? null : parse(from);
++  if (!all && cutoff === null) return 0;
++  const doomed = [...store.byId.values()].filter((b) => b.seriesId === seriesId && (all || parse(b.start) >= cutoff));
++  for (const b of doomed) storage.remove(store, b.id);
++  return doomed.length;
++}
++
+ function listBookings(store, room, day) {
+   return storage.onDay(store, room, day).filter((b) => dayOf(parse(b.start)) === day).sort((a, b) => parse(a.start) - parse(b.start));
+ }
+ 
+-module.exports = { createBooking, cancelBooking, listBookings };
++module.exports = { createBooking, createRecurring, cancelBooking, cancelSeries, listBookings };
+diff -ruN a/src/store.js b/src/store.js
+--- a/src/store.js
++++ b/src/store.js
+@@ -2,7 +2,7 @@
+ const { dayOf, parse, format } = require('./time');
+ 
+ function createStore() {
+-  return { byDay: new Map(), byId: new Map(), nextId: 1 };
++  return { byDay: new Map(), byId: new Map(), nextId: 1, nextSeriesId: 1 };
+ }
+ 
+ function keyFor(room, day) {
+diff -ruN a/test/recurring.test.js b/test/recurring.test.js
+--- a/test/recurring.test.js
++++ b/test/recurring.test.js
+@@ -0,0 +1,147 @@
++const test = require('node:test');
++const assert = require('node:assert');
++const { createStore } = require('../src/store');
++const { createBooking, createRecurring, cancelBooking, cancelSeries, listBookings } = require('../src/bookings');
++
++const book = (store, room, start, end, owner = 'dana') => createBooking(store, { room, owner, start, end });
++const series = (store, over = {}) =>
++  createRecurring(store, { room: 'Alder', owner: 'dana', start: '2027-03-05T09:00', end: '2027-03-05T10:00', every: 'week', count: 3, ...over });
++const total = (store) => store.byId.size;
++
++test('a weekly series books one occurrence a week, sharing a seriesId', () => {
++  const store = createStore();
++  const made = series(store);
++  assert.strictEqual(made.ok, true);
++  assert.deepStrictEqual(made.bookings.map((b) => [b.start, b.end]), [
++    ['2027-03-05T09:00', '2027-03-05T10:00'],
++    ['2027-03-12T09:00', '2027-03-12T10:00'],
++    ['2027-03-19T09:00', '2027-03-19T10:00'],
++  ]);
++  assert.notStrictEqual(made.seriesId, null);
++  assert.ok(made.bookings.every((b) => b.seriesId === made.seriesId && b.room === 'Alder' && b.owner === 'dana'));
++  assert.strictEqual(new Set(made.bookings.map((b) => b.id)).size, 3);
++  assert.deepStrictEqual(listBookings(store, 'Alder', '2027-03-12'), [made.bookings[1]]);
++});
++
++test('a daily series crosses month and leap day boundaries', () => {
++  const store = createStore();
++  const made = series(store, { start: '2028-02-28T09:00', end: '2028-02-28T10:00', every: 'day', count: 3 });
++  assert.deepStrictEqual(made.bookings.map((b) => b.start), ['2028-02-28T09:00', '2028-02-29T09:00', '2028-03-01T09:00']);
++});
++
++test('a count of one books just the first occurrence', () => {
++  const store = createStore();
++  const made = series(store, { count: 1 });
++  assert.strictEqual(made.bookings.length, 1);
++  assert.strictEqual(made.bookings[0].seriesId, made.seriesId);
++});
++
++test('a single booking has a null seriesId', () => {
++  const store = createStore();
++  assert.strictEqual(book(store, 'Alder', '2027-03-05T09:00', '2027-03-05T10:00').booking.seriesId, null);
++});
++
++test('each series gets its own seriesId', () => {
++  const store = createStore();
++  const a = series(store);
++  const b = series(store, { start: '2027-03-05T11:00', end: '2027-03-05T12:00' });
++  assert.strictEqual(b.ok, true);
++  assert.notStrictEqual(a.seriesId, b.seriesId);
++});
++
++test('a conflict on any occurrence books nothing and lists every booking in the way', () => {
++  const store = createStore();
++  const second = book(store, 'Alder', '2027-03-12T09:30', '2027-03-12T10:30', 'lee').booking;
++  const third = book(store, 'Alder', '2027-03-19T08:00', '2027-03-19T09:30', 'lee').booking;
++  book(store, 'Alder', '2027-03-19T10:00', '2027-03-19T11:00', 'lee'); // back to back: not in the way
++  const nextId = store.nextId;
++  const made = series(store);
++  assert.strictEqual(made.ok, false);
++  assert.strictEqual(made.error, 'conflict');
++  assert.deepStrictEqual(made.conflicts, [second, third]);
++  assert.strictEqual(total(store), 3);
++  assert.strictEqual(store.nextId, nextId);
++  assert.deepStrictEqual(listBookings(store, 'Alder', '2027-03-05'), []);
++});
++
++test('an existing booking blocking several occurrences is listed once', () => {
++  const store = createStore();
++  const long = book(store, 'Birch', '2027-03-05T00:00', '2027-03-07T00:00').booking;
++  const made = series(store, { room: 'Birch', every: 'day' });
++  assert.deepStrictEqual(made.conflicts, [long]);
++});
++
++test('a series only conflicts within its own room', () => {
++  const store = createStore();
++  book(store, 'Birch', '2027-03-12T09:00', '2027-03-12T10:00');
++  assert.strictEqual(series(store).ok, true);
++});
++
++test('invalid occurrences give the createBooking error code and no conflicts', () => {
++  const store = createStore();
++  const cases = [
++    [{ room: 'Cedar' }, 'unknown-room'],
++    [{ start: 'tomorrow' }, 'bad-time'],
++    [{ start: '2027-03-05T10:00', end: '2027-03-05T09:00' }, 'bad-time'],
++    [{ start: '2027-03-05T07:30', end: '2027-03-05T08:30' }, 'outside-hours'],
++    [{ start: '2027-03-05T09:00', end: '2027-03-05T14:00' }, 'too-long'],
++    [{ start: '9999-12-30T09:00', end: '9999-12-30T10:00' }, 'bad-time'], // later occurrences pass year 9999
++  ];
++  for (const [over, error] of cases) assert.deepStrictEqual(series(store, over), { ok: false, error, conflicts: [] });
++  assert.strictEqual(total(store), 0);
++});
++
++test('a bad every or count is a bad-recurrence', () => {
++  const store = createStore();
++  const bad = [{ every: 'month' }, { every: undefined }, { every: 'toString' }, { count: 0 }, { count: 53 }, { count: 2.5 }, { count: -1 }, { count: '3' }, { count: undefined }, { count: NaN }];
++  for (const over of bad) assert.deepStrictEqual(series(store, over), { ok: false, error: 'bad-recurrence', conflicts: [] }, JSON.stringify(over));
++  assert.strictEqual(total(store), 0);
++  assert.strictEqual(series(store, { count: 52 }).bookings.length, 52);
++});
++
++test('occurrences that would overlap each other are a conflict', () => {
++  const store = createStore();
++  const made = series(store, { room: 'Birch', start: '2027-03-05T09:00', end: '2027-03-06T10:00', every: 'day' });
++  assert.deepStrictEqual(made, { ok: false, error: 'conflict', conflicts: [] });
++  assert.strictEqual(total(store), 0);
++  // exactly one day long, daily: back to back, so fine
++  assert.strictEqual(series(store, { room: 'Birch', start: '2027-03-05T09:00', end: '2027-03-06T09:00', every: 'day' }).ok, true);
++});
++
++test('cancelSeries cancels the whole series and frees the slots', () => {
++  const store = createStore();
++  const single = book(store, 'Alder', '2027-03-05T11:00', '2027-03-05T12:00').booking;
++  const other = series(store, { start: '2027-03-05T13:00', end: '2027-03-05T14:00' });
++  const made = series(store);
++  assert.strictEqual(cancelSeries(store, made.seriesId), 3);
++  assert.deepStrictEqual([...store.byId.values()], [single, ...other.bookings]);
++  assert.strictEqual(cancelSeries(store, made.seriesId), 0);
++  assert.strictEqual(series(store).ok, true);
++});
++
++test('cancelSeries with from cancels the occurrences starting at or after it', () => {
++  const store = createStore();
++  const made = series(store, { count: 4 });
++  assert.strictEqual(cancelSeries(store, made.seriesId, { from: '2027-03-19T09:00' }), 2);
++  assert.deepStrictEqual([...store.byId.values()], made.bookings.slice(0, 2));
++  assert.strictEqual(cancelSeries(store, made.seriesId, { from: '2027-03-12T09:01' }), 0);
++  assert.strictEqual(cancelSeries(store, made.seriesId, { from: '2020-01-01T00:00' }), 2);
++});
++
++test('cancelSeries skips occurrences already cancelled one by one', () => {
++  const store = createStore();
++  const made = series(store);
++  cancelBooking(store, made.bookings[1].id);
++  assert.strictEqual(cancelSeries(store, made.seriesId), 2);
++});
++
++test('cancelSeries cancels nothing for an unknown series, a null seriesId or a bad from', () => {
++  const store = createStore();
++  book(store, 'Alder', '2027-03-05T11:00', '2027-03-05T12:00');
++  const made = series(store);
++  assert.strictEqual(cancelSeries(store, 999), 0);
++  assert.strictEqual(cancelSeries(store, null), 0);
++  assert.strictEqual(cancelSeries(store, undefined), 0);
++  assert.strictEqual(cancelSeries(store, made.seriesId, { from: 'next week' }), 0);
++  assert.strictEqual(total(store), 4);
++});

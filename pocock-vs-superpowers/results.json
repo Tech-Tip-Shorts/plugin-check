@@ -1,0 +1,420 @@
+{
+  "date": "2026-12-18",
+  "claude_code": "2.1.322",
+  "model": "claude-fable-5-2",
+  "plugins": {
+    "superpowers": {
+      "version": "7.1.0",
+      "repo": "https://github.com/obra/superpowers",
+      "installed_from": "anthropic-plugin-directory",
+      "skills": 15,
+      "hooks": 1,
+      "always_on_tokens_estimate": 848
+    },
+    "mattpocock-skills": {
+      "version": "1.3.1",
+      "repo": "https://github.com/mattpocock/skills",
+      "installed_from": "claude-plugins-official",
+      "skills": 27,
+      "hooks": 0,
+      "always_on_tokens_estimate": 1651
+    }
+  },
+  "setups": {
+    "plain": "nothing installed",
+    "superpowers": "Superpowers installed",
+    "pocock": "Matt Pocock's skills installed, no skill named",
+    "pocock-named": "Matt Pocock's skills installed; prompt starts \"Use the tdd skill for this. \" (feature, waitlist) or \"Use the diagnosing-bugs skill for this. \" (bug)"
+  },
+  "cost_note": "cost_usd is Claude Code's list-price estimate.",
+  "jobs": {
+    "feature": {
+      "hidden_tests": 11,
+      "setups": {
+        "plain": {
+          "average": {
+            "seconds": 72.3,
+            "cost_usd": 0.702,
+            "output_tokens": 8218
+          },
+          "runs": [
+            {
+              "seconds": 71.9,
+              "cost_usd": 0.7098,
+              "output_tokens": 8287,
+              "turns": 4,
+              "own_tests_passed": 19,
+              "own_tests": 19,
+              "hidden_tests_passed": 11,
+              "skills_loaded": []
+            },
+            {
+              "seconds": 72.8,
+              "cost_usd": 0.6943,
+              "output_tokens": 8149,
+              "turns": 3,
+              "own_tests_passed": 19,
+              "own_tests": 19,
+              "hidden_tests_passed": 11,
+              "skills_loaded": []
+            }
+          ]
+        },
+        "superpowers": {
+          "average": {
+            "seconds": 79.8,
+            "cost_usd": 0.9,
+            "output_tokens": 9070
+          },
+          "runs": [
+            {
+              "seconds": 81.2,
+              "cost_usd": 0.9557,
+              "output_tokens": 9337,
+              "turns": 8,
+              "own_tests_passed": 33,
+              "own_tests": 33,
+              "hidden_tests_passed": 11,
+              "skills_loaded": [
+                "superpowers:brainstorming",
+                "superpowers:test-driven-development"
+              ]
+            },
+            {
+              "seconds": 78.3,
+              "cost_usd": 0.8435,
+              "output_tokens": 8802,
+              "turns": 6,
+              "own_tests_passed": 22,
+              "own_tests": 22,
+              "hidden_tests_passed": 11,
+              "skills_loaded": [
+                "superpowers:test-driven-development"
+              ]
+            }
+          ]
+        },
+        "pocock": {
+          "average": {
+            "seconds": 73.0,
+            "cost_usd": 0.719,
+            "output_tokens": 8266
+          },
+          "runs": [
+            {
+              "seconds": 72.9,
+              "cost_usd": 0.7204,
+              "output_tokens": 8282,
+              "turns": 3,
+              "own_tests_passed": 20,
+              "own_tests": 20,
+              "hidden_tests_passed": 11,
+              "skills_loaded": []
+            },
+            {
+              "seconds": 73.1,
+              "cost_usd": 0.718,
+              "output_tokens": 8249,
+              "turns": 4,
+              "own_tests_passed": 21,
+              "own_tests": 21,
+              "hidden_tests_passed": 11,
+              "skills_loaded": []
+            }
+          ]
+        },
+        "pocock-named": {
+          "average": {
+            "seconds": 103.5,
+            "cost_usd": 0.956,
+            "output_tokens": 11465
+          },
+          "runs": [
+            {
+              "seconds": 97.8,
+              "cost_usd": 0.9277,
+              "output_tokens": 10698,
+              "turns": 13,
+              "own_tests_passed": 18,
+              "own_tests": 18,
+              "hidden_tests_passed": 11,
+              "skills_loaded": [
+                "mattpocock-skills:tdd"
+              ]
+            },
+            {
+              "seconds": 109.2,
+              "cost_usd": 0.9839,
+              "output_tokens": 12232,
+              "turns": 8,
+              "own_tests_passed": 25,
+              "own_tests": 25,
+              "hidden_tests_passed": 11,
+              "skills_loaded": [
+                "mattpocock-skills:tdd"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "bug": {
+      "hidden_tests": 10,
+      "setups": {
+        "plain": {
+          "average": {
+            "seconds": 30.5,
+            "cost_usd": 0.42,
+            "output_tokens": 3230
+          },
+          "runs": [
+            {
+              "seconds": 34.2,
+              "cost_usd": 0.4623,
+              "output_tokens": 3796,
+              "turns": 5,
+              "own_tests_passed": 10,
+              "own_tests": 10,
+              "hidden_tests_passed": 10,
+              "skills_loaded": []
+            },
+            {
+              "seconds": 26.8,
+              "cost_usd": 0.3784,
+              "output_tokens": 2664,
+              "turns": 3,
+              "own_tests_passed": 8,
+              "own_tests": 8,
+              "hidden_tests_passed": 10,
+              "skills_loaded": []
+            }
+          ]
+        },
+        "superpowers": {
+          "average": {
+            "seconds": 38.0,
+            "cost_usd": 0.583,
+            "output_tokens": 4069
+          },
+          "runs": [
+            {
+              "seconds": 37.9,
+              "cost_usd": 0.5855,
+              "output_tokens": 4075,
+              "turns": 7,
+              "own_tests_passed": 10,
+              "own_tests": 10,
+              "hidden_tests_passed": 10,
+              "skills_loaded": [
+                "superpowers:systematic-debugging"
+              ]
+            },
+            {
+              "seconds": 38.0,
+              "cost_usd": 0.5801,
+              "output_tokens": 4063,
+              "turns": 7,
+              "own_tests_passed": 11,
+              "own_tests": 11,
+              "hidden_tests_passed": 10,
+              "skills_loaded": [
+                "superpowers:systematic-debugging"
+              ]
+            }
+          ]
+        },
+        "pocock": {
+          "average": {
+            "seconds": 36.0,
+            "cost_usd": 0.457,
+            "output_tokens": 3734
+          },
+          "runs": [
+            {
+              "seconds": 37.3,
+              "cost_usd": 0.456,
+              "output_tokens": 3731,
+              "turns": 4,
+              "own_tests_passed": 9,
+              "own_tests": 9,
+              "hidden_tests_passed": 10,
+              "skills_loaded": []
+            },
+            {
+              "seconds": 34.7,
+              "cost_usd": 0.457,
+              "output_tokens": 3738,
+              "turns": 4,
+              "own_tests_passed": 10,
+              "own_tests": 10,
+              "hidden_tests_passed": 10,
+              "skills_loaded": []
+            }
+          ]
+        },
+        "pocock-named": {
+          "average": {
+            "seconds": 42.0,
+            "cost_usd": 0.582,
+            "output_tokens": 4398
+          },
+          "runs": [
+            {
+              "seconds": 41.2,
+              "cost_usd": 0.5824,
+              "output_tokens": 4384,
+              "turns": 8,
+              "own_tests_passed": 11,
+              "own_tests": 11,
+              "hidden_tests_passed": 10,
+              "skills_loaded": [
+                "mattpocock-skills:diagnosing-bugs"
+              ]
+            },
+            {
+              "seconds": 42.8,
+              "cost_usd": 0.5817,
+              "output_tokens": 4411,
+              "turns": 8,
+              "own_tests_passed": 11,
+              "own_tests": 11,
+              "hidden_tests_passed": 10,
+              "skills_loaded": [
+                "mattpocock-skills:diagnosing-bugs"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "waitlist": {
+      "hidden_tests": 20,
+      "setups": {
+        "plain": {
+          "average": {
+            "seconds": 110.9,
+            "cost_usd": 1.0,
+            "output_tokens": 12240
+          },
+          "runs": [
+            {
+              "seconds": 111.3,
+              "cost_usd": 1.0067,
+              "output_tokens": 12454,
+              "turns": 4,
+              "own_tests_passed": 33,
+              "own_tests": 33,
+              "hidden_tests_passed": 20,
+              "skills_loaded": []
+            },
+            {
+              "seconds": 110.5,
+              "cost_usd": 0.9936,
+              "output_tokens": 12025,
+              "turns": 4,
+              "own_tests_passed": 27,
+              "own_tests": 27,
+              "hidden_tests_passed": 20,
+              "skills_loaded": []
+            }
+          ]
+        },
+        "superpowers": {
+          "average": {
+            "seconds": 117.2,
+            "cost_usd": 1.167,
+            "output_tokens": 12980
+          },
+          "runs": [
+            {
+              "seconds": 107.2,
+              "cost_usd": 1.0697,
+              "output_tokens": 11555,
+              "turns": 7,
+              "own_tests_passed": 31,
+              "own_tests": 31,
+              "hidden_tests_passed": 20,
+              "skills_loaded": [
+                "superpowers:brainstorming"
+              ]
+            },
+            {
+              "seconds": 127.2,
+              "cost_usd": 1.2653,
+              "output_tokens": 14405,
+              "turns": 9,
+              "own_tests_passed": 42,
+              "own_tests": 42,
+              "hidden_tests_passed": 20,
+              "skills_loaded": [
+                "superpowers:test-driven-development"
+              ]
+            }
+          ]
+        },
+        "pocock": {
+          "average": {
+            "seconds": 118.2,
+            "cost_usd": 1.056,
+            "output_tokens": 12994
+          },
+          "runs": [
+            {
+              "seconds": 111.7,
+              "cost_usd": 1.0319,
+              "output_tokens": 12549,
+              "turns": 4,
+              "own_tests_passed": 33,
+              "own_tests": 33,
+              "hidden_tests_passed": 20,
+              "skills_loaded": []
+            },
+            {
+              "seconds": 124.8,
+              "cost_usd": 1.0806,
+              "output_tokens": 13439,
+              "turns": 4,
+              "own_tests_passed": 32,
+              "own_tests": 32,
+              "hidden_tests_passed": 20,
+              "skills_loaded": []
+            }
+          ]
+        },
+        "pocock-named": {
+          "average": {
+            "seconds": 124.7,
+            "cost_usd": 1.156,
+            "output_tokens": 13716
+          },
+          "runs": [
+            {
+              "seconds": 125.5,
+              "cost_usd": 1.1657,
+              "output_tokens": 13909,
+              "turns": 11,
+              "own_tests_passed": 29,
+              "own_tests": 29,
+              "hidden_tests_passed": 20,
+              "skills_loaded": [
+                "mattpocock-skills:tdd"
+              ]
+            },
+            {
+              "seconds": 123.8,
+              "cost_usd": 1.1471,
+              "output_tokens": 13523,
+              "turns": 11,
+              "own_tests_passed": 29,
+              "own_tests": 29,
+              "hidden_tests_passed": 20,
+              "skills_loaded": [
+                "mattpocock-skills:tdd"
+              ]
+            }
+          ]
+        }
+      }
+    }
+  }
+}

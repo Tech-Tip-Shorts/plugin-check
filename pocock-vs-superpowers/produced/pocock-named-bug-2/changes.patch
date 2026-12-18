@@ -1,0 +1,149 @@
+diff -ruN a/README.md b/README.md
+--- a/README.md
++++ b/README.md
+@@ -11,7 +11,8 @@
+ 
+ `createBooking` returns `{ ok: true, booking }` or `{ ok: false, error, conflicts }`. The error codes are
+ `unknown-room`, `bad-time`, `outside-hours`, `too-long` and `conflict`. A booking runs from its start
+-up to, but not including, its end, so two bookings may sit back to back.
++up to, but not including, its end, so two bookings may sit back to back. A booking that runs past
++midnight occupies every day it covers: it conflicts with, and is listed by `listBookings` on, each of them.
+ 
+ Rooms are in `src/rooms.js`. Alder is a small room open 08:00 to 18:00. Birch is the event room: it
+ is open around the clock and can be held for up to three days.
+diff -ruN a/src/bookings.js b/src/bookings.js
+--- a/src/bookings.js
++++ b/src/bookings.js
+@@ -26,8 +26,8 @@
+   if (!withinHours(info, from, to)) return fail('outside-hours');
+   if (to - from > info.maxHours * 60) return fail('too-long');
+ 
+-  const sameDay = storage.onDay(store, room, dayOf(from));
+-  const conflicts = sameDay.filter((b) => overlaps(from, to, parse(b.start), parse(b.end)));
++  const nearby = storage.between(store, room, from, to);
++  const conflicts = nearby.filter((b) => overlaps(from, to, parse(b.start), parse(b.end)));
+   if (conflicts.length) return fail('conflict', conflicts);
+ 
+   const booking = { id: store.nextId++, room, owner, start, end };
+diff -ruN a/src/store.js b/src/store.js
+--- a/src/store.js
++++ b/src/store.js
+@@ -1,4 +1,6 @@
+ // Bookings in memory, filed by room and day so a lookup does not scan everything.
++// A booking is filed under every day it covers, not just the day it starts on, so a booking
++// that runs past midnight is found from either side.
+ const { dayOf, parse } = require('./time');
+ 
+ function createStore() {
+@@ -9,10 +11,25 @@
+   return `${room}|${day}`;
+ }
+ 
++// Every day from start up to, but not including, end. An unparseable or empty span still
++// yields the start day, so anything added can be found and removed again.
++function daysBetween(from, to) {
++  const days = [dayOf(from)];
++  const firstMidnight = from - (((from % 1440) + 1440) % 1440);
++  for (let at = firstMidnight + 1440; at < to; at += 1440) days.push(dayOf(at));
++  return days;
++}
++
++function daysOf(booking) {
++  return daysBetween(parse(booking.start), parse(booking.end));
++}
++
+ function add(store, booking) {
+-  const key = keyFor(booking.room, dayOf(parse(booking.start)));
+-  if (!store.byDay.has(key)) store.byDay.set(key, []);
+-  store.byDay.get(key).push(booking);
++  for (const day of daysOf(booking)) {
++    const key = keyFor(booking.room, day);
++    if (!store.byDay.has(key)) store.byDay.set(key, []);
++    store.byDay.get(key).push(booking);
++  }
+   store.byId.set(booking.id, booking);
+   return booking;
+ }
+@@ -20,9 +37,11 @@
+ function remove(store, id) {
+   const booking = store.byId.get(id);
+   if (!booking) return false;
+-  const key = keyFor(booking.room, dayOf(parse(booking.start)));
+-  const list = store.byDay.get(key) || [];
+-  store.byDay.set(key, list.filter((b) => b.id !== id));
++  for (const day of daysOf(booking)) {
++    const key = keyFor(booking.room, day);
++    const list = store.byDay.get(key) || [];
++    store.byDay.set(key, list.filter((b) => b.id !== id));
++  }
+   store.byId.delete(id);
+   return true;
+ }
+@@ -31,4 +50,13 @@
+   return store.byDay.get(keyFor(room, day)) || [];
+ }
+ 
+-module.exports = { createStore, add, remove, onDay };
++// Every booking in the room filed under any day the span from..to touches, each one once.
++function between(store, room, from, to) {
++  const found = new Set();
++  for (const day of daysBetween(from, to)) {
++    for (const booking of onDay(store, room, day)) found.add(booking);
++  }
++  return [...found];
++}
++
++module.exports = { createStore, add, remove, onDay, between };
+diff -ruN a/test/bookings.test.js b/test/bookings.test.js
+--- a/test/bookings.test.js
++++ b/test/bookings.test.js
+@@ -45,3 +45,49 @@
+   assert.strictEqual(book(store, 'Alder', '2027-03-05T10:00', '2027-03-05T09:00').error, 'bad-time');
+   assert.strictEqual(book(store, 'Alder', 'tomorrow', '2027-03-05T09:00').error, 'bad-time');
+ });
++
++// Regression: Birch was double-booked because a booking was only filed, and only looked for,
++// under the day it starts on.
++test('a booking that runs past midnight blocks the next morning', () => {
++  const store = createStore();
++  const dana = book(store, 'Birch', '2027-03-05T22:00', '2027-03-06T02:00');
++  const lee = book(store, 'Birch', '2027-03-06T01:00', '2027-03-06T03:00', 'lee');
++  assert.strictEqual(lee.ok, false);
++  assert.strictEqual(lee.error, 'conflict');
++  assert.deepStrictEqual(lee.conflicts.map((b) => b.id), [dana.booking.id]);
++  assert.strictEqual(book(store, 'Birch', '2027-03-06T02:00', '2027-03-06T03:00', 'lee').ok, true);
++});
++
++test('a booking that runs past midnight conflicts with one already made the next day', () => {
++  const store = createStore();
++  const lee = book(store, 'Birch', '2027-03-06T01:00', '2027-03-06T03:00', 'lee');
++  const dana = book(store, 'Birch', '2027-03-05T22:00', '2027-03-06T02:00');
++  assert.strictEqual(dana.error, 'conflict');
++  assert.deepStrictEqual(dana.conflicts.map((b) => b.id), [lee.booking.id]);
++});
++
++test('a multi-day booking blocks every day it covers and is reported once', () => {
++  const store = createStore();
++  const held = book(store, 'Birch', '2027-03-05T12:00', '2027-03-08T12:00');
++  assert.strictEqual(held.ok, true);
++  assert.strictEqual(book(store, 'Birch', '2027-03-07T09:00', '2027-03-07T10:00', 'lee').error, 'conflict');
++  const wide = book(store, 'Birch', '2027-03-04T12:00', '2027-03-07T12:00', 'lee');
++  assert.deepStrictEqual(wide.conflicts.map((b) => b.id), [held.booking.id]);
++});
++
++test('a booking that runs past midnight is listed on both days and ends at midnight exactly', () => {
++  const store = createStore();
++  const dana = book(store, 'Birch', '2027-03-05T22:00', '2027-03-06T02:00');
++  const toMidnight = book(store, 'Birch', '2027-03-04T22:00', '2027-03-05T00:00');
++  assert.deepStrictEqual(listBookings(store, 'Birch', '2027-03-06').map((b) => b.id), [dana.booking.id]);
++  assert.deepStrictEqual(listBookings(store, 'Birch', '2027-03-05').map((b) => b.id), [dana.booking.id]);
++  assert.deepStrictEqual(listBookings(store, 'Birch', '2027-03-04').map((b) => b.id), [toMidnight.booking.id]);
++});
++
++test('cancelling a booking that runs past midnight frees both days', () => {
++  const store = createStore();
++  const dana = book(store, 'Birch', '2027-03-05T22:00', '2027-03-06T02:00');
++  assert.strictEqual(cancelBooking(store, dana.booking.id), true);
++  assert.deepStrictEqual(listBookings(store, 'Birch', '2027-03-06'), []);
++  assert.strictEqual(book(store, 'Birch', '2027-03-06T01:00', '2027-03-06T03:00', 'lee').ok, true);
++});
