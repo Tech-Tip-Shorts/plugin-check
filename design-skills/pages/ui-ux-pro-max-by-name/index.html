@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plotline — Analytics your whole team can read</title>
+<meta name="description" content="Plotline turns product and marketing data into one clear dashboard. Connect your sources in minutes and get answers without writing SQL.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@500;600;700&family=Fira+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ---------- Tokens ---------- */
+:root {
+  --color-primary: #2563EB;
+  --color-on-primary: #FFFFFF;
+  --color-secondary: #7C3AED;
+  --color-on-secondary: #FFFFFF;
+  --color-accent: #EC4899;
+  --color-on-accent: #000000;
+  --color-background: #FFFFFF;
+  --color-foreground: #0F172A;
+  --color-card: #FFFFFF;
+  --color-muted: #F1F5FD;
+  --color-muted-foreground: #475569;
+  --color-border: #E4ECFC;
+  --color-inverse: #0F172A;
+  --color-on-inverse: #FFFFFF;
+  --color-on-inverse-muted: #CBD5E1;
+  --color-positive: #047857;
+  --color-ring: #2563EB;
+
+  --font-heading: "Fira Code", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --font-body: "Fira Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 16px;
+  --space-4: 24px;
+  --space-5: 32px;
+  --space-6: 48px;
+  --space-7: 64px;
+  --space-8: 96px;
+
+  --radius: 16px;
+  --radius-sm: 10px;
+  --line: 2px solid var(--color-foreground);
+  --shadow-block: 6px 6px 0 var(--color-foreground);
+  --shadow-block-lg: 10px 10px 0 var(--color-foreground);
+  --ease: cubic-bezier(.2, .7, .2, 1);
+}
+
+/* ---------- Base ---------- */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: 88px; }
+body {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 1.0625rem;
+  line-height: 1.6;
+  color: var(--color-foreground);
+  background: var(--color-background);
+  overflow-x: clip;
+}
+h1, h2, h3 {
+  font-family: var(--font-heading);
+  line-height: 1.12;
+  letter-spacing: -0.03em;
+  margin: 0;
+  text-wrap: balance;
+}
+h1 { font-size: clamp(2.25rem, 5.4vw, 4rem); font-weight: 700; }
+h2 { font-size: clamp(1.75rem, 3.6vw, 2.75rem); font-weight: 700; }
+h3 { font-size: 1.25rem; font-weight: 600; letter-spacing: -0.02em; }
+p { margin: 0; text-wrap: pretty; }
+a { color: inherit; }
+ul { margin: 0; padding: 0; list-style: none; }
+svg { display: block; }
+
+:focus-visible {
+  outline: 3px solid var(--color-ring);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+.on-dark { --color-ring: #FFFFFF; }
+.on-accent { --color-ring: #000000; }
+
+.container { width: min(100% - 40px, 1160px); margin-inline: auto; }
+.section { padding-block: clamp(64px, 9vw, 112px); }
+.eyebrow {
+  display: inline-block;
+  font-family: var(--font-heading);
+  font-size: 0.875rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  margin-bottom: var(--space-3);
+}
+.lede { font-size: 1.1875rem; color: var(--color-muted-foreground); max-width: 58ch; }
+.section-head { max-width: 720px; margin-bottom: var(--space-6); }
+.section-head h2 + p { margin-top: var(--space-3); }
+
+.skip-link {
+  position: absolute; left: 16px; top: -64px; z-index: 100;
+  background: var(--color-foreground); color: #fff;
+  padding: 12px 16px; border-radius: 8px; font-weight: 600;
+}
+.skip-link:focus { top: 12px; }
+
+/* ---------- Buttons ---------- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 48px; padding: 10px 22px;
+  font: 600 1rem/1.2 var(--font-body);
+  text-decoration: none; white-space: nowrap;
+  border: var(--line); border-radius: var(--radius-sm);
+  cursor: pointer;
+  box-shadow: 4px 4px 0 var(--color-foreground);
+  transition: transform 180ms var(--ease), box-shadow 180ms var(--ease), background-color 180ms var(--ease);
+}
+.btn:hover { transform: translate(-2px, -2px); box-shadow: 6px 6px 0 var(--color-foreground); }
+.btn:active { transform: translate(2px, 2px); box-shadow: 2px 2px 0 var(--color-foreground); transition-duration: 80ms; }
+.btn-accent { background: var(--color-accent); color: var(--color-on-accent); }
+.btn-accent:hover { background: #F472B6; }
+.btn-plain { background: var(--color-card); color: var(--color-foreground); }
+.btn-plain:hover { background: var(--color-muted); }
+.btn-sm { min-height: 44px; padding: 8px 16px; font-size: 0.9375rem; }
+
+/* ---------- Header ---------- */
+.site-header {
+  position: sticky; top: 0; z-index: 50;
+  background: var(--color-background);
+  border-bottom: var(--line);
+}
+.nav { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); min-height: 72px; }
+.brand {
+  display: inline-flex; align-items: center; gap: 10px;
+  font: 700 1.25rem/1 var(--font-heading); letter-spacing: -0.04em;
+  text-decoration: none; min-height: 44px;
+}
+.brand-mark {
+  width: 32px; height: 32px; border-radius: 8px;
+  background: var(--color-primary); border: var(--line);
+  display: grid; place-items: center; color: #fff;
+}
+.nav-links { display: none; gap: var(--space-2); }
+.nav-links a {
+  display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px;
+  text-decoration: none; font-weight: 500; border-radius: 8px;
+  transition: background-color 150ms var(--ease);
+}
+.nav-links a:hover { background: var(--color-muted); }
+.nav-actions { display: flex; align-items: center; gap: var(--space-2); }
+.nav-signin { display: none; }
+@media (min-width: 860px) {
+  .nav-links { display: flex; }
+  .nav-signin { display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; font-weight: 500; text-decoration: none; border-radius: 8px; }
+  .nav-signin:hover { background: var(--color-muted); }
+}
+
+/* ---------- Hero ---------- */
+.hero { position: relative; background: var(--color-muted); border-bottom: var(--line); overflow: hidden; }
+.hero-inner {
+  position: relative;
+  display: grid; gap: var(--space-6);
+  padding-block: clamp(48px, 8vw, 96px);
+  align-items: center;
+}
+@media (min-width: 980px) {
+  .hero-inner { grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: var(--space-7); }
+}
+.hero .lede { margin-top: var(--space-4); }
+.pill {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 6px 12px; margin-bottom: var(--space-4);
+  background: var(--color-card); border: var(--line); border-radius: 999px;
+  font-size: 0.875rem; font-weight: 600;
+}
+.pill-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--color-accent); border: 2px solid var(--color-foreground); }
+.hero h1 .mark {
+  background: var(--color-primary); color: var(--color-on-primary);
+  padding: 0 0.18em; border-radius: 8px;
+  -webkit-box-decoration-break: clone; box-decoration-break: clone;
+}
+.hero-actions { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-5); }
+.hero-note { margin-top: var(--space-3); font-size: 0.9375rem; color: var(--color-muted-foreground); }
+
+.shape { position: absolute; border: var(--line); pointer-events: none; }
+.shape-1 { width: 120px; height: 120px; border-radius: 50%; background: var(--color-accent); right: -36px; top: 40px; }
+.shape-2 { width: 72px; height: 72px; background: var(--color-secondary); left: -28px; bottom: 64px; transform: rotate(12deg); border-radius: 12px; }
+@media (max-width: 979px) { .shape { display: none; } }
+
+/* ---------- Dashboard mock ---------- */
+.mock {
+  position: relative;
+  background: var(--color-card);
+  border: var(--line); border-radius: var(--radius);
+  box-shadow: var(--shadow-block-lg);
+  overflow: hidden;
+}
+.mock-bar {
+  display: flex; align-items: center; gap: 8px;
+  padding: 12px 16px; border-bottom: var(--line);
+  background: var(--color-foreground); color: #fff;
+  font: 500 0.8125rem/1 var(--font-heading);
+}
+.mock-bar i { width: 10px; height: 10px; border-radius: 50%; background: #fff; opacity: .9; }
+.mock-bar i:nth-child(1) { background: var(--color-accent); }
+.mock-bar span { margin-left: 8px; }
+.mock-body { padding: 16px; display: grid; gap: 12px; }
+.kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.kpi { border: var(--line); border-radius: var(--radius-sm); padding: 12px; min-width: 0; }
+.kpi:nth-child(1) { background: var(--color-muted); }
+.kpi-label { font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--color-muted-foreground); }
+.kpi-value { font: 700 clamp(1.125rem, 2.4vw, 1.5rem)/1.2 var(--font-heading); letter-spacing: -0.04em; margin-top: 4px; }
+.kpi-delta { font-size: 0.75rem; font-weight: 600; color: var(--color-positive); margin-top: 2px; }
+.chart { border: var(--line); border-radius: var(--radius-sm); padding: 12px 12px 4px; }
+.chart-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: 0.8125rem; font-weight: 600; margin-bottom: 4px; }
+.chart-head span:last-child { color: var(--color-muted-foreground); font-weight: 500; }
+.chart svg { width: 100%; height: auto; }
+.sources { display: grid; gap: 8px; border: var(--line); border-radius: var(--radius-sm); padding: 12px; }
+.source { display: grid; grid-template-columns: 76px 1fr 40px; align-items: center; gap: 10px; font-size: 0.8125rem; font-weight: 500; }
+.source b { font-family: var(--font-heading); font-weight: 600; text-align: right; }
+.track { height: 10px; background: var(--color-muted); border-radius: 999px; overflow: hidden; }
+.track i { display: block; height: 100%; background: var(--color-primary); border-radius: 999px; }
+@media (max-width: 420px) {
+  .mock-body { padding: 12px; }
+  .kpis { gap: 8px; }
+  .kpi { padding: 8px; }
+  .kpi-label { letter-spacing: 0; }
+}
+
+/* ---------- Problem ---------- */
+.problem { background: var(--color-inverse); color: var(--color-on-inverse); }
+.problem .eyebrow { color: #F9A8D4; }
+.problem .lede { color: var(--color-on-inverse-muted); }
+.pain-grid { display: grid; gap: var(--space-4); }
+@media (min-width: 760px) { .pain-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.pain { border: 2px solid #334155; border-radius: var(--radius); padding: var(--space-4); background: #111C33; }
+.pain-num { font: 700 2.25rem/1 var(--font-heading); letter-spacing: -0.04em; color: #F9A8D4; }
+.pain h3 { margin-top: var(--space-3); }
+.pain p { margin-top: var(--space-2); color: var(--color-on-inverse-muted); }
+
+/* ---------- Features ---------- */
+.feature-grid { display: grid; gap: var(--space-4); }
+@media (min-width: 760px) { .feature-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+.feature {
+  border: var(--line); border-radius: var(--radius);
+  padding: var(--space-5); box-shadow: var(--shadow-block);
+  display: flex; flex-direction: column; gap: var(--space-3);
+  transition: transform 220ms var(--ease), box-shadow 220ms var(--ease);
+}
+.feature:hover { transform: translate(-3px, -3px); box-shadow: 9px 9px 0 var(--color-foreground); }
+.feature p { max-width: 46ch; }
+.feature-icon {
+  width: 48px; height: 48px; border-radius: 12px;
+  background: var(--color-card); color: var(--color-foreground);
+  border: var(--line); display: grid; place-items: center;
+}
+.f-blue { background: var(--color-primary); color: var(--color-on-primary); }
+.f-purple { background: var(--color-secondary); color: var(--color-on-secondary); }
+.f-pink { background: var(--color-accent); color: var(--color-on-accent); }
+.f-soft { background: var(--color-muted); }
+@media (min-width: 760px) {
+  .f-blue, .f-soft { grid-column: span 4; }
+  .f-purple, .f-pink { grid-column: span 2; }
+}
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; padding-top: var(--space-2); }
+.chip {
+  padding: 4px 12px; border: var(--line); border-radius: 999px;
+  background: var(--color-card); color: var(--color-foreground);
+  font-size: 0.875rem; font-weight: 500; white-space: nowrap;
+}
+.query {
+  margin-top: auto; padding: 12px 14px;
+  background: var(--color-foreground); color: #fff;
+  border-radius: var(--radius-sm);
+  font: 500 0.875rem/1.5 var(--font-heading);
+  overflow-wrap: anywhere;
+}
+.query span { color: #F9A8D4; }
+
+/* ---------- Stats ---------- */
+.stats { background: var(--color-secondary); color: var(--color-on-secondary); border-block: var(--line); padding-block: var(--space-6); }
+.stat-grid { display: grid; gap: var(--space-5); grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 760px) { .stat-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.stat dt { font-size: 0.9375rem; font-weight: 500; }
+.stat dd { margin: 0; font: 700 clamp(2rem, 4.5vw, 3rem)/1.1 var(--font-heading); letter-spacing: -0.04em; }
+.stat { display: flex; flex-direction: column-reverse; gap: 4px; }
+dl { margin: 0; }
+
+/* ---------- Testimonials ---------- */
+.quote-grid { display: grid; gap: var(--space-4); }
+@media (min-width: 860px) { .quote-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.quote {
+  margin: 0; padding: var(--space-5);
+  border: var(--line); border-radius: var(--radius);
+  background: var(--color-card);
+  display: flex; flex-direction: column; gap: var(--space-4);
+}
+.quote blockquote { margin: 0; font-size: 1.125rem; line-height: 1.55; }
+.quote figcaption { display: flex; align-items: center; gap: 12px; margin-top: auto; }
+.avatar {
+  flex: none; width: 48px; height: 48px; border-radius: 50%;
+  border: var(--line); display: grid; place-items: center;
+  font: 700 0.9375rem/1 var(--font-heading);
+}
+.quote:nth-child(1) .avatar { background: var(--color-accent); }
+.quote:nth-child(2) .avatar { background: var(--color-primary); color: #fff; }
+.quote:nth-child(3) .avatar { background: var(--color-secondary); color: #fff; }
+.who { display: block; font-weight: 600; line-height: 1.3; }
+.role { display: block; font-size: 0.9375rem; color: var(--color-muted-foreground); line-height: 1.3; }
+
+/* ---------- CTA ---------- */
+.cta { background: var(--color-primary); color: var(--color-on-primary); border-block: var(--line); }
+.cta-inner { display: grid; gap: var(--space-5); align-items: center; }
+@media (min-width: 900px) { .cta-inner { grid-template-columns: 1.1fr 1fr; gap: var(--space-7); } }
+.cta p { margin-top: var(--space-3); font-size: 1.1875rem; max-width: 46ch; }
+.signup {
+  background: var(--color-card); color: var(--color-foreground);
+  border: var(--line); border-radius: var(--radius);
+  box-shadow: var(--shadow-block-lg);
+  padding: var(--space-5);
+  --color-ring: #2563EB;
+}
+.signup label { display: block; font-weight: 600; margin-bottom: 8px; }
+.signup input {
+  width: 100%; min-height: 48px; padding: 10px 14px;
+  font: 400 1rem/1.4 var(--font-body); color: var(--color-foreground);
+  background: var(--color-card);
+  border: var(--line); border-radius: var(--radius-sm);
+}
+.signup input::placeholder { color: #64748B; }
+.signup .btn { width: 100%; margin-top: var(--space-3); }
+.signup small { display: block; margin-top: var(--space-3); font-size: 0.875rem; color: var(--color-muted-foreground); }
+.checks { display: grid; gap: 8px; margin-top: var(--space-4); }
+.checks li { display: flex; align-items: center; gap: 10px; font-weight: 500; }
+
+/* ---------- Footer ---------- */
+.site-footer { padding-block: var(--space-6); }
+.footer-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3) var(--space-5); }
+.footer-links { display: flex; flex-wrap: wrap; gap: 0 var(--space-2); margin-left: -12px; }
+.footer-links a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; text-decoration: none; border-radius: 8px; }
+.footer-links a:hover { text-decoration: underline; }
+.copyright { font-size: 0.9375rem; color: var(--color-muted-foreground); width: 100%; }
+
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0.01ms !important; }
+  .btn:hover, .btn:active, .feature:hover { transform: none; }
+}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="site-header">
+  <div class="container nav">
+    <a class="brand" href="#top" aria-label="Plotline home">
+      <span class="brand-mark" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-9"/></svg>
+      </span>
+      Plotline
+    </a>
+    <nav aria-label="Primary">
+      <ul class="nav-links">
+        <li><a href="#why">Why Plotline</a></li>
+        <li><a href="#features">Features</a></li>
+        <li><a href="#customers">Customers</a></li>
+      </ul>
+    </nav>
+    <div class="nav-actions">
+      <a class="nav-signin" href="#">Sign in</a>
+      <a class="btn btn-accent btn-sm" href="#start">Start free</a>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+
+  <!-- Hero -->
+  <section class="hero" id="top">
+    <span class="shape shape-1" aria-hidden="true"></span>
+    <span class="shape shape-2" aria-hidden="true"></span>
+    <div class="container hero-inner">
+      <div>
+        <span class="pill"><span class="pill-dot" aria-hidden="true"></span>New: ask questions in plain English</span>
+        <h1>Analytics your whole team can <span class="mark">actually read</span></h1>
+        <p class="lede">Plotline pulls product, marketing and revenue data into one dashboard, so anyone can find the answer without filing a ticket or writing SQL.</p>
+        <div class="hero-actions">
+          <a class="btn btn-accent" href="#start">
+            Start free
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </a>
+          <a class="btn btn-plain" href="#features">See how it works</a>
+        </div>
+        <p class="hero-note">Free for 14 days. No credit card needed.</p>
+      </div>
+
+      <div class="mock" role="img" aria-label="Preview of a Plotline dashboard: 48.2 thousand visitors, 3.8 percent conversion and 21.9 thousand dollars revenue this week, a rising visitors line chart, and top traffic sources led by organic search.">
+        <div class="mock-bar"><i></i><i></i><i></i><span>plotline / weekly overview</span></div>
+        <div class="mock-body">
+          <div class="kpis">
+            <div class="kpi"><div class="kpi-label">Visitors</div><div class="kpi-value">48.2k</div><div class="kpi-delta">▲ 12.4%</div></div>
+            <div class="kpi"><div class="kpi-label">Conversion</div><div class="kpi-value">3.8%</div><div class="kpi-delta">▲ 0.6 pt</div></div>
+            <div class="kpi"><div class="kpi-label">Revenue</div><div class="kpi-value">$21.9k</div><div class="kpi-delta">▲ 8.1%</div></div>
+          </div>
+          <div class="chart">
+            <div class="chart-head"><span>Visitors</span><span>Last 8 weeks</span></div>
+            <svg viewBox="0 0 560 200" preserveAspectRatio="xMidYMid meet">
+              <g stroke="#E4ECFC" stroke-width="1">
+                <path d="M20 40H540M20 93H540M20 146H540"/>
+              </g>
+              <path d="M20 180H540" stroke="#0F172A" stroke-width="2"/>
+              <path d="M20 160L94 142L168 150L242 116L316 124L390 88L464 68L540 44V180H20Z" fill="#2563EB" opacity=".12"/>
+              <path d="M20 160L94 142L168 150L242 116L316 124L390 88L464 68L540 44" fill="none" stroke="#2563EB" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="540" cy="44" r="7" fill="#EC4899" stroke="#0F172A" stroke-width="2"/>
+            </svg>
+          </div>
+          <div class="sources">
+            <div class="source"><span>Organic</span><span class="track"><i style="width:64%"></i></span><b>64%</b></div>
+            <div class="source"><span>Referral</span><span class="track"><i style="width:22%"></i></span><b>22%</b></div>
+            <div class="source"><span>Paid</span><span class="track"><i style="width:14%"></i></span><b>14%</b></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Problem -->
+  <section class="section problem on-dark" id="why">
+    <div class="container">
+      <div class="section-head">
+        <span class="eyebrow">The problem</span>
+        <h2>Your data lives in five tabs. The answer lives in none of them.</h2>
+        <p class="lede">Most teams have plenty of data and very little time to stitch it together. So decisions wait, or get made on a hunch.</p>
+      </div>
+      <ul class="pain-grid">
+        <li class="pain">
+          <div class="pain-num" aria-hidden="true">01</div>
+          <h3>Numbers that disagree</h3>
+          <p>Marketing, product and finance each report a different signup count, and every meeting starts by arguing over which is right.</p>
+        </li>
+        <li class="pain">
+          <div class="pain-num" aria-hidden="true">02</div>
+          <h3>A queue for every question</h3>
+          <p>Simple questions wait days for an analyst, because the answer sits behind a query only two people can write.</p>
+        </li>
+        <li class="pain">
+          <div class="pain-num" aria-hidden="true">03</div>
+          <h3>Dashboards nobody opens</h3>
+          <p>Forty charts on one screen, none of them saying what changed this week or what to do about it.</p>
+        </li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- Solution -->
+  <section class="section" id="features">
+    <div class="container">
+      <div class="section-head">
+        <span class="eyebrow">How Plotline helps</span>
+        <h2>One source of truth, ready in an afternoon</h2>
+        <p class="lede">Connect your tools, pick the metrics that matter, and share a dashboard people can read at a glance.</p>
+      </div>
+      <div class="feature-grid">
+        <article class="feature f-blue on-dark">
+          <span class="feature-icon" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7V2M15 7V2M6 7h12v5a6 6 0 0 1-12 0zM12 18v4"/></svg>
+          </span>
+          <h3>Connect everything in minutes</h3>
+          <p>Link your database, payment provider and ad accounts with a few clicks. Plotline keeps them in sync and reconciles the definitions for you.</p>
+          <ul class="chips" aria-label="Example sources">
+            <li class="chip">Postgres</li>
+            <li class="chip">Stripe</li>
+            <li class="chip">Google Ads</li>
+            <li class="chip">Segment</li>
+            <li class="chip">CSV upload</li>
+          </ul>
+        </article>
+
+        <article class="feature f-purple on-dark">
+          <span class="feature-icon" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0"/></svg>
+          </span>
+          <h3>Alerts when it matters</h3>
+          <p>Get a message when a metric moves outside its normal range, with the likely cause attached.</p>
+        </article>
+
+        <article class="feature f-pink on-accent">
+          <span class="feature-icon" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.2a6.5 6.5 0 0 1 3.5 5.8"/></svg>
+          </span>
+          <h3>Share with anyone</h3>
+          <p>Send a live link or a weekly digest. Viewers are always free.</p>
+        </article>
+
+        <article class="feature f-soft">
+          <span class="feature-icon" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+          </span>
+          <h3>Ask in plain English</h3>
+          <p>Type a question and get a chart back. Every answer shows the query behind it, so analysts can check the work.</p>
+          <div class="query"><span>&gt;</span> Which channel brought the most paying customers last month?</div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- Stats -->
+  <section class="stats on-dark" aria-label="Plotline in numbers">
+    <div class="container">
+      <dl class="stat-grid">
+        <div class="stat"><dt>teams on Plotline</dt><dd>2,400+</dd></div>
+        <div class="stat"><dt>events processed daily</dt><dd>1.2B</dd></div>
+        <div class="stat"><dt>median setup time</dt><dd>11 min</dd></div>
+        <div class="stat"><dt>uptime, last 12 months</dt><dd>99.98%</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <!-- Testimonials -->
+  <section class="section" id="customers">
+    <div class="container">
+      <div class="section-head">
+        <span class="eyebrow">Customers</span>
+        <h2>Teams that stopped arguing about the numbers</h2>
+      </div>
+      <div class="quote-grid">
+        <figure class="quote">
+          <blockquote>“Our Monday review went from an hour of reconciling spreadsheets to ten minutes of deciding what to do.”</blockquote>
+          <figcaption>
+            <span class="avatar" aria-hidden="true">MR</span>
+            <span><span class="who">Maya Renner</span><span class="role">Head of Growth, Fernway</span></span>
+          </figcaption>
+        </figure>
+        <figure class="quote">
+          <blockquote>“I'm not technical, and I answered my own retention question on day one. I haven't pinged the data team since.”</blockquote>
+          <figcaption>
+            <span class="avatar" aria-hidden="true">DO</span>
+            <span><span class="who">Daniel Okafor</span><span class="role">Product Manager, Lumen Labs</span></span>
+          </figcaption>
+        </figure>
+        <figure class="quote">
+          <blockquote>“Every chart shows the query behind it. That's what got my analysts to trust it, and then to recommend it.”</blockquote>
+          <figcaption>
+            <span class="avatar" aria-hidden="true">SL</span>
+            <span><span class="who">Sofia Lindqvist</span><span class="role">Director of Data, Northpeak</span></span>
+          </figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA -->
+  <section class="section cta on-dark" id="start">
+    <div class="container cta-inner">
+      <div>
+        <h2>See your own data in Plotline today</h2>
+        <p>Connect your first source and have a working dashboard before your next meeting.</p>
+        <ul class="checks">
+          <li>
+            <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg>
+            14-day free trial
+          </li>
+          <li>
+            <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg>
+            No credit card needed
+          </li>
+          <li>
+            <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg>
+            Cancel any time
+          </li>
+        </ul>
+      </div>
+      <form class="signup" action="#" method="post">
+        <label for="email">Work email</label>
+        <input id="email" name="email" type="email" autocomplete="email" inputmode="email" placeholder="you@company.com" required aria-describedby="email-help">
+        <button class="btn btn-accent" type="submit">Start free trial</button>
+        <small id="email-help">We'll send a sign-in link. No marketing email unless you ask for it.</small>
+      </form>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="container footer-inner">
+    <a class="brand" href="#top" aria-label="Plotline home">
+      <span class="brand-mark" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-9"/></svg>
+      </span>
+      Plotline
+    </a>
+    <nav aria-label="Footer">
+      <ul class="footer-links">
+        <li><a href="#features">Features</a></li>
+        <li><a href="#customers">Customers</a></li>
+        <li><a href="#">Docs</a></li>
+        <li><a href="#">Privacy</a></li>
+        <li><a href="#">Terms</a></li>
+      </ul>
+    </nav>
+    <p class="copyright">© 2026 Plotline. All rights reserved.</p>
+  </div>
+</footer>
+</body>
+</html>

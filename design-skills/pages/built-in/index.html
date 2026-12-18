@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ordinal — Product analytics that shows its work</title>
+<meta name="description" content="Ordinal is product analytics that runs on your warehouse. Every chart links back to the rows and the SQL behind it.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&family=Schibsted+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ───────── Tokens ───────── */
+:root {
+  color-scheme: light;
+  --paper: #f4f1ea;
+  --paper-2: #ece8de;
+  --ink: #14130f;
+  --ink-2: #55534c;
+  --ink-3: #6d6a61;
+  --rule: #d8d3c6;
+  --rule-strong: #14130f;
+  --accent: #b83a12;
+  --accent-mark: #eb6834;
+  --btn-text: #f4f1ea;
+
+  /* chart roles (validated palette, light) */
+  --surface-1: #fcfcfb;
+  --text-primary: #0b0b0b;
+  --text-secondary: #52514e;
+  --text-muted: #898781;
+  --grid: #e1e0d9;
+  --axis: #c3c2b7;
+  --ring: rgba(11, 11, 11, .10);
+  --series-1: #2a78d6;
+  --series-2: #eb6834;
+  --delta-good: #006300;
+
+  --serif: "Newsreader", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  --sans: "Schibsted Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --paper: #11110f;
+    --paper-2: #181816;
+    --ink: #f0efec;
+    --ink-2: #c3c2b7;
+    --ink-3: #9a988f;
+    --rule: #2e2d29;
+    --rule-strong: #f0efec;
+    --accent: #f08257;
+    --accent-mark: #d95926;
+    --btn-text: #11110f;
+
+    --surface-1: #1a1a19;
+    --text-primary: #f0efec;
+    --text-secondary: #c3c2b7;
+    --text-muted: #898781;
+    --grid: #2c2c2a;
+    --axis: #383835;
+    --ring: rgba(255, 255, 255, .10);
+    --series-1: #3987e5;
+    --series-2: #d95926;
+    --delta-good: #0ca30c;
+  }
+}
+
+/* ───────── Base ───────── */
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 400 17px/1.55 var(--sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+a { color: inherit; }
+h1, h2, h3, p, figure, ul, ol, dl, dd { margin: 0; }
+ul, ol { padding: 0; list-style: none; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 2px; }
+::selection { background: var(--accent-mark); color: #fff; }
+
+.wrap { max-width: 1200px; margin: 0 auto; padding: 0 32px; }
+.mono {
+  font: 500 12px/1.4 var(--mono);
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.sr-only {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip-path: inset(50%); white-space: nowrap;
+}
+.skip {
+  position: absolute; left: 16px; top: -60px; z-index: 20;
+  background: var(--ink); color: var(--btn-text); padding: 10px 14px; border-radius: 4px;
+}
+.skip:focus { top: 12px; }
+
+/* ───────── Buttons ───────── */
+.btn {
+  display: inline-flex; align-items: center; gap: 10px;
+  padding: 13px 20px;
+  font: 500 15px/1 var(--sans);
+  text-decoration: none;
+  border: 1px solid var(--ink);
+  border-radius: 4px;
+  background: transparent; color: var(--ink);
+  cursor: pointer;
+  transition: transform .15s ease, box-shadow .15s ease, background .15s ease;
+}
+.btn:hover { transform: translate(-2px, -2px); box-shadow: 3px 3px 0 var(--accent-mark); }
+.btn:active { transform: none; box-shadow: none; }
+.btn--solid { background: var(--ink); color: var(--btn-text); }
+.btn--sm { padding: 10px 14px; font-size: 14px; }
+.btn .arr { transition: transform .15s ease; }
+.btn:hover .arr { transform: translateX(3px); }
+.link {
+  font-weight: 500; text-decoration: underline;
+  text-decoration-color: var(--accent-mark);
+  text-decoration-thickness: 1.5px; text-underline-offset: 4px;
+}
+.link:hover { color: var(--accent); }
+
+/* ───────── Masthead ───────── */
+.mast { border-bottom: 1px solid var(--rule); }
+.mast .wrap { display: flex; align-items: center; gap: 36px; height: 68px; }
+.brand {
+  display: inline-flex; align-items: center; gap: 10px;
+  font: 500 24px/1 var(--serif); letter-spacing: -.01em; text-decoration: none;
+}
+.brand svg { display: block; }
+.nav { display: flex; gap: 28px; margin-right: auto; }
+.nav a, .mast .signin {
+  font-size: 15px; text-decoration: none; color: var(--ink-2);
+}
+.nav a:hover, .mast .signin:hover { color: var(--ink); }
+.mast .actions { display: flex; align-items: center; gap: 20px; margin-left: auto; }
+
+/* ───────── Hero ───────── */
+.hero {
+  position: relative;
+  padding: 72px 0 0;
+  background-image:
+    linear-gradient(var(--rule) 1px, transparent 1px),
+    linear-gradient(90deg, var(--rule) 1px, transparent 1px);
+  background-size: 48px 48px;
+  background-position: center top;
+}
+.hero::before { /* fade the graph paper out toward the text */
+  content: ""; position: absolute; inset: 0;
+  background:
+    radial-gradient(ellipse 90% 70% at 20% 30%, var(--paper) 30%, transparent 100%),
+    linear-gradient(to bottom, transparent 60%, var(--paper) 100%);
+  opacity: .93;
+  pointer-events: none;
+}
+.hero .wrap { position: relative; }
+.hero-grid {
+  display: grid; grid-template-columns: minmax(0, 8fr) minmax(0, 3fr);
+  gap: 64px; align-items: end;
+}
+.hero h1 {
+  margin-top: 22px;
+  font: 400 clamp(3rem, 7.6vw, 6.5rem)/.96 var(--serif);
+  letter-spacing: -.028em;
+  text-wrap: balance;
+}
+.hero h1 em { font-style: italic; letter-spacing: -.02em; }
+.lede {
+  margin-top: 30px; max-width: 35em;
+  font-size: clamp(1.05rem, 1.5vw, 1.25rem); line-height: 1.5; color: var(--ink-2);
+}
+.cta { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 22px; margin-top: 34px; }
+.cta small { font-size: 14px; color: var(--ink-3); }
+
+.notes { border-top: 1px solid var(--rule-strong); padding-top: 14px; }
+.notes li {
+  display: grid; grid-template-columns: 22px 1fr; gap: 4px;
+  padding: 12px 0; border-bottom: 1px solid var(--rule);
+  font-size: 14.5px; line-height: 1.45; color: var(--ink-2);
+}
+.notes li b { color: var(--ink); font-weight: 600; }
+.notes sup { font: 500 11px/1.9 var(--mono); color: var(--accent); }
+
+/* ───────── Figure 1: product ───────── */
+.fig { margin-top: 68px; }
+.fig figcaption {
+  display: flex; gap: 14px; justify-content: space-between; flex-wrap: wrap;
+  margin-top: 14px;
+  font: 400 12.5px/1.5 var(--mono); color: var(--ink-3);
+}
+.fig figcaption b { font-weight: 500; color: var(--ink); }
+
+.viz-root {
+  background: var(--surface-1);
+  color: var(--text-primary);
+  border: 1px solid var(--ink);
+  border-radius: 6px;
+  box-shadow: 8px 8px 0 var(--paper-2), 8px 8px 0 1px var(--rule);
+  font-family: var(--sans);
+  overflow: hidden;
+}
+.viz-bar {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  padding: 14px 20px; border-bottom: 1px solid var(--grid);
+}
+.viz-bar h3 { font: 600 15px/1.2 var(--sans); margin-right: auto; }
+.viz-bar .crumb { color: var(--text-muted); font-weight: 400; }
+.chip {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 6px 10px; border-radius: 6px;
+  box-shadow: inset 0 0 0 1px var(--ring);
+  font-size: 13px; color: var(--text-secondary);
+}
+.chip::after {
+  content: ""; width: 6px; height: 6px; margin-top: -3px;
+  border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor;
+  transform: rotate(45deg);
+}
+
+.tiles { display: grid; grid-template-columns: repeat(3, 1fr); border-bottom: 1px solid var(--grid); }
+.tile { padding: 18px 20px 20px; }
+.tile + .tile { border-left: 1px solid var(--grid); }
+.tile dt { font-size: 13px; color: var(--text-secondary); }
+.tile .val { margin-top: 6px; font: 600 30px/1.1 var(--sans); letter-spacing: -.02em; }
+.tile .delta { margin-top: 6px; font-size: 13px; color: var(--text-secondary); }
+.tile .delta b { font-weight: 600; color: var(--delta-good); }
+
+.panels { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); }
+.panel { padding: 18px 20px 20px; min-width: 0; }
+.panel + .panel { border-left: 1px solid var(--grid); }
+.panel-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.panel h4 { margin: 0; font: 600 14px/1.3 var(--sans); }
+.panel .sub { font-size: 12.5px; color: var(--text-muted); }
+.legend { display: flex; gap: 16px; font-size: 12.5px; color: var(--text-secondary); }
+.legend span { display: inline-flex; align-items: center; gap: 7px; }
+.legend i { width: 14px; height: 2px; border-radius: 1px; background: var(--series-1); }
+.legend span + span i { background: var(--series-2); }
+
+.chart-scroll { margin-top: 10px; overflow-x: auto; }
+.chart { display: block; width: 100%; min-width: 520px; height: auto; font-family: var(--sans); }
+.chart .grid { stroke: var(--grid); stroke-width: 1; }
+.chart .base { stroke: var(--axis); stroke-width: 1; }
+.chart .tick { fill: var(--text-muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+.chart .line { fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.chart .s1 { stroke: var(--series-1); }
+.chart .s2 { stroke: var(--series-2); }
+.chart .dot { stroke: var(--surface-1); stroke-width: 2; }
+.chart .dot.s1 { fill: var(--series-1); }
+.chart .dot.s2 { fill: var(--series-2); }
+.chart .end-v { fill: var(--text-primary); font-size: 12px; font-weight: 600; }
+.chart .end-n { fill: var(--text-secondary); font-size: 11px; }
+.chart .hit { fill: transparent; }
+.chart .tip { opacity: 0; pointer-events: none; transition: opacity .1s; }
+.chart .pt:hover .tip { opacity: 1; }
+.chart .cross { stroke: var(--axis); stroke-width: 1; }
+.chart .tip-box { fill: var(--surface-1); stroke: var(--axis); stroke-width: 1; }
+.chart .tip-d { fill: var(--text-muted); font-size: 10.5px; }
+.chart .tip-n { fill: var(--text-secondary); font-size: 11px; }
+.chart .tip-v { fill: var(--text-primary); font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.chart .key.s1 { fill: var(--series-1); stroke: none; }
+.chart .key.s2 { fill: var(--series-2); stroke: none; }
+
+.funnel { margin-top: 18px; display: grid; gap: 4px; }
+.funnel li {
+  display: grid; grid-template-columns: 78px minmax(0, 1fr); align-items: center; gap: 10px;
+  padding: 7px 6px; margin: 0 -6px; border-radius: 4px;
+  font-size: 13px; color: var(--text-secondary);
+}
+.funnel li:hover { background: var(--grid); }
+.funnel .track { display: flex; align-items: center; gap: 8px; border-left: 1px solid var(--axis); }
+.funnel .bar {
+  height: 14px; min-width: 3px; flex: 0 0 auto;
+  width: calc(var(--w) * (100% - 108px));
+  background: var(--series-1); border-radius: 0 4px 4px 0;
+  transform-origin: left; animation: grow .8s cubic-bezier(.2, .7, .2, 1) both;
+  animation-delay: calc(.9s + var(--i) * .08s);
+}
+.funnel .v { white-space: nowrap; }
+.funnel .v b { color: var(--text-primary); font-weight: 600; }
+.funnel-note { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--grid); font-size: 12.5px; color: var(--text-secondary); }
+.funnel-note b { color: var(--text-primary); font-weight: 600; }
+
+/* ───────── Logos ───────── */
+.logos { margin-top: 88px; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+.logos .wrap { display: flex; align-items: center; gap: 20px 44px; flex-wrap: wrap; padding-top: 22px; padding-bottom: 22px; }
+.logos ul { display: flex; flex-wrap: wrap; gap: 12px 44px; align-items: baseline; }
+.logos li { font-size: 19px; color: var(--ink-2); white-space: nowrap; }
+.logos li:nth-child(1) { font-family: var(--serif); font-style: italic; font-size: 22px; }
+.logos li:nth-child(2) { font-weight: 600; letter-spacing: .14em; font-size: 14px; text-transform: uppercase; }
+.logos li:nth-child(3) { font-family: var(--mono); font-size: 16px; }
+.logos li:nth-child(4) { font-family: var(--serif); font-size: 22px; letter-spacing: -.02em; }
+.logos li:nth-child(5) { font-weight: 600; letter-spacing: -.03em; }
+.logos li:nth-child(6) { font-family: var(--mono); font-size: 14px; letter-spacing: .1em; text-transform: uppercase; }
+
+/* ───────── Sections ───────── */
+.section { padding: 112px 0 0; }
+.sec-head {
+  display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 8fr); gap: 64px;
+  padding-top: 16px; border-top: 1px solid var(--rule-strong);
+}
+.sec-head h2 {
+  font: 400 clamp(2.1rem, 4.4vw, 3.5rem)/1.04 var(--serif);
+  letter-spacing: -.022em; max-width: 17em; text-wrap: balance;
+}
+.sec-head h2 em { font-style: italic; }
+.sec-head div p { margin-top: 18px; max-width: 36em; color: var(--ink-2); font-size: 1.1rem; }
+
+/* Method */
+.method { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: 64px; border-top: 1px solid var(--rule); }
+.method li { padding: 24px 24px 8px 0; }
+.method li + li { padding-left: 24px; border-left: 1px solid var(--rule); }
+.method .n { font: 400 40px/1 var(--serif); font-style: italic; color: var(--accent); }
+.method h3 { margin-top: 20px; font: 600 17px/1.3 var(--sans); }
+.method p { margin-top: 8px; font-size: 15px; color: var(--ink-2); }
+
+/* Figure 2: provenance */
+.prov { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 64px; align-items: center; margin-top: 88px; }
+.prov > * { min-width: 0; }
+.prov h3 { font: 400 clamp(1.7rem, 3vw, 2.4rem)/1.1 var(--serif); letter-spacing: -.02em; text-wrap: balance; }
+.prov p { margin-top: 16px; color: var(--ink-2); max-width: 30em; }
+.checks { margin-top: 24px; display: grid; gap: 10px; font-size: 15.5px; }
+.checks li { display: grid; grid-template-columns: 22px 1fr; }
+.checks li::before { content: "→"; color: var(--accent); font-family: var(--mono); }
+.sheet { background: var(--surface-1); border: 1px solid var(--ink); border-radius: 6px; overflow: hidden; }
+.ask { padding: 18px 20px; border-bottom: 1px solid var(--grid); }
+.ask .q { margin-top: 6px; font: 400 21px/1.3 var(--serif); color: var(--text-primary); }
+.sheet table { width: 100%; border-collapse: collapse; font-size: 14px; color: var(--text-primary); }
+.sheet th, .sheet td { padding: 10px 20px; text-align: right; border-bottom: 1px solid var(--grid); font-variant-numeric: tabular-nums; }
+.sheet th:first-child, .sheet td:first-child { text-align: left; }
+.sheet thead th { font: 500 11px/1.4 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--text-muted); }
+.sheet tbody th { font-weight: 400; }
+.sheet tr.top th, .sheet tr.top td { font-weight: 600; background: color-mix(in srgb, var(--series-2) 9%, transparent); }
+.sheet tr.top th::after { content: " ← largest loss"; font: 400 11.5px var(--mono); color: var(--text-secondary); }
+.sql { margin: 0; padding: 16px 20px; overflow-x: auto; font: 400 12.5px/1.65 var(--mono); color: var(--text-secondary); }
+.sql b { font-weight: 500; color: var(--text-primary); }
+.sheet-foot { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 10px 20px; border-top: 1px solid var(--grid); font: 400 12px/1.5 var(--mono); color: var(--text-muted); }
+
+/* Numbers */
+.figures { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 112px; border-top: 1px solid var(--rule-strong); border-bottom: 1px solid var(--rule); }
+.figures div { padding: 28px 28px 30px 0; }
+.figures div + div { padding-left: 28px; border-left: 1px solid var(--rule); }
+.figures dd { font: 400 clamp(3rem, 6vw, 5rem)/1 var(--serif); letter-spacing: -.03em; }
+.figures dd small { font-size: .45em; letter-spacing: 0; font-style: italic; color: var(--ink-2); }
+.figures dt { margin-top: 12px; color: var(--ink-2); font-size: 15.5px; max-width: 22em; }
+
+/* Quote */
+.quote { padding: 112px 0 0; }
+.quote blockquote { margin: 0; display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 8fr); gap: 64px; }
+.quote p {
+  font: 400 clamp(1.7rem, 3.4vw, 2.75rem)/1.18 var(--serif); letter-spacing: -.018em;
+  text-wrap: pretty; text-indent: -.42em;
+}
+.quote footer { margin-top: 26px; font-size: 15px; color: var(--ink-2); }
+.quote footer b { color: var(--ink); font-weight: 600; }
+
+/* Pricing */
+.plans { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 64px; border: 1px solid var(--ink); border-radius: 6px; background: var(--surface-1); }
+.plan { display: flex; flex-direction: column; padding: 30px 28px 28px; }
+.plan + .plan { border-left: 1px solid var(--rule); }
+.plan h3 { display: flex; align-items: center; gap: 10px; font: 600 16px/1.2 var(--sans); }
+.plan h3 span { padding: 3px 8px; border-radius: 99px; background: var(--ink); color: var(--btn-text); font: 500 10.5px/1.5 var(--mono); letter-spacing: .06em; text-transform: uppercase; }
+.price { margin-top: 20px; font: 400 56px/1 var(--serif); letter-spacing: -.03em; }
+.price small { font: 400 15px/1 var(--sans); letter-spacing: 0; color: var(--ink-3); }
+.plan > p:not(.price) { margin-top: 12px; font-size: 15px; color: var(--ink-2); min-height: 3.1em; }
+.plan ul { margin: 22px 0 28px; padding-top: 18px; border-top: 1px solid var(--rule); display: grid; gap: 9px; font-size: 15px; }
+.plan li { display: grid; grid-template-columns: 20px 1fr; }
+.plan li::before { content: "+"; font-family: var(--mono); color: var(--accent); }
+.plan .btn { margin-top: auto; justify-content: center; }
+.plans-note { margin-top: 16px; font: 400 12.5px/1.5 var(--mono); color: var(--ink-3); }
+
+/* FAQ */
+.faq { margin-top: 56px; margin-left: calc((100% - 64px) * 3 / 11 + 64px); border-top: 1px solid var(--rule); }
+.faq details { border-bottom: 1px solid var(--rule); }
+.faq summary {
+  display: flex; justify-content: space-between; align-items: center; gap: 24px;
+  padding: 20px 0; cursor: pointer; list-style: none;
+  font: 400 1.4rem/1.25 var(--serif); letter-spacing: -.01em;
+}
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary::after { content: "+"; font: 400 22px/1 var(--mono); color: var(--accent); transition: transform .2s ease; }
+.faq details[open] summary::after { transform: rotate(45deg); }
+.faq summary:hover { color: var(--accent); }
+.faq details p { padding: 0 48px 22px 0; max-width: 40em; color: var(--ink-2); }
+
+/* Closing */
+.close { margin-top: 120px; background: var(--ink); color: var(--paper); }
+.close .wrap { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 64px; align-items: end; padding-top: 88px; padding-bottom: 88px; }
+.close h2 { font: 400 clamp(2.4rem, 5.4vw, 4.5rem)/1 var(--serif); letter-spacing: -.025em; text-wrap: balance; }
+.close h2 em { font-style: italic; }
+.close p { color: color-mix(in srgb, var(--paper) 72%, transparent); }
+.signup { display: flex; margin-top: 20px; border: 1px solid var(--paper); border-radius: 4px; overflow: hidden; }
+.signup input {
+  flex: 1; min-width: 0; padding: 14px 16px; border: 0; background: transparent;
+  color: var(--paper); font: 400 16px var(--sans);
+}
+.signup input::placeholder { color: color-mix(in srgb, var(--paper) 55%, transparent); }
+.signup input:focus { outline: none; background: color-mix(in srgb, var(--paper) 10%, transparent); }
+.signup button {
+  padding: 14px 20px; border: 0; cursor: pointer; white-space: nowrap;
+  background: var(--paper); color: var(--ink); font: 500 15px var(--sans);
+}
+.signup button:hover { background: var(--accent-mark); color: #fff; }
+.signup:focus-within { outline: 2px solid var(--accent-mark); outline-offset: 3px; }
+.close small { display: block; margin-top: 12px; font: 400 12.5px/1.5 var(--mono); color: color-mix(in srgb, var(--paper) 60%, transparent); }
+
+/* Footer */
+.foot { padding: 56px 0 40px; }
+.foot-grid { display: grid; grid-template-columns: minmax(0, 4fr) repeat(3, minmax(0, 2fr)); gap: 40px; }
+.foot p { margin-top: 14px; max-width: 22em; font-size: 15px; color: var(--ink-2); }
+.foot h4 { margin: 0 0 14px; }
+.foot li { margin-top: 8px; font-size: 15px; }
+.foot li a { text-decoration: none; color: var(--ink-2); }
+.foot li a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 4px; }
+.colophon { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 56px; padding-top: 18px; border-top: 1px solid var(--rule); }
+
+/* ───────── Motion ───────── */
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } }
+@keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes fade { from { opacity: 0; } }
+@keyframes grow { from { transform: scaleX(0); } }
+.rise { animation: rise .7s cubic-bezier(.2, .7, .2, 1) both; animation-delay: calc(var(--d, 0) * 90ms); }
+.chart .line { stroke-dasharray: 1; animation: draw 1.4s cubic-bezier(.4, 0, .2, 1) .7s both; }
+.chart .end { animation: fade .4s ease 1.9s both; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  html { scroll-behavior: auto; }
+}
+
+/* ───────── Responsive ───────── */
+@media (max-width: 980px) {
+  .hero-grid, .sec-head, .prov, .quote blockquote, .close .wrap { grid-template-columns: 1fr; gap: 32px; }
+  .notes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 24px; }
+  .notes li { border-bottom: 0; }
+  .panels { grid-template-columns: 1fr; }
+  .panel + .panel { border-left: 0; border-top: 1px solid var(--grid); }
+  .method { grid-template-columns: repeat(2, 1fr); }
+  .method li:nth-child(3) { padding-left: 0; border-left: 0; }
+  .method li:nth-child(n+3) { border-top: 1px solid var(--rule); }
+  .faq { margin-left: 0; }
+  .plans { grid-template-columns: 1fr; }
+  .plan + .plan { border-left: 0; border-top: 1px solid var(--rule); }
+  .plan > p:not(.price) { min-height: 0; }
+  .foot-grid { grid-template-columns: repeat(3, 1fr); }
+  .foot-grid > :first-child { grid-column: 1 / -1; }
+  .nav { display: none; }
+}
+@media (max-width: 640px) {
+  body { font-size: 16px; }
+  .wrap { padding: 0 20px; }
+  .hero { padding-top: 48px; }
+  .mast .signin { display: none; }
+  .notes { grid-template-columns: 1fr; }
+  .notes li { border-bottom: 1px solid var(--rule); }
+  .fig { margin-top: 48px; }
+  .viz-root { box-shadow: none; }
+  .tiles { grid-template-columns: 1fr; }
+  .tile + .tile { border-left: 0; border-top: 1px solid var(--grid); }
+  .tile { display: grid; grid-template-columns: 1fr auto; align-items: baseline; column-gap: 12px; padding: 14px 20px; }
+  .tile .val { margin: 0; font-size: 24px; grid-row: span 2; order: 2; }
+  .section, .quote { padding-top: 80px; }
+  .method { grid-template-columns: 1fr; }
+  .method li, .method li + li { padding: 22px 0 18px; border-left: 0; }
+  .method li + li { border-top: 1px solid var(--rule); }
+  .figures { grid-template-columns: 1fr; margin-top: 80px; }
+  .figures div, .figures div + div { padding: 22px 0; border-left: 0; }
+  .figures div + div { border-top: 1px solid var(--rule); }
+  .sheet th, .sheet td { padding: 10px 12px; }
+  .sheet tr.top th::after { content: ""; }
+  .close { margin-top: 88px; }
+  .close .wrap { padding-top: 64px; padding-bottom: 64px; }
+  .foot-grid { grid-template-columns: 1fr 1fr; }
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="mast">
+  <div class="wrap">
+    <a class="brand" href="#" aria-label="Ordinal home">
+      <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">
+        <rect x="1" y="14" width="4" height="7" fill="currentColor"/>
+        <rect x="9" y="8" width="4" height="13" fill="currentColor"/>
+        <rect x="17" y="1" width="4" height="20" fill="var(--accent-mark)"/>
+      </svg>
+      Ordinal
+    </a>
+    <nav class="nav" aria-label="Primary">
+      <a href="#method">Method</a>
+      <a href="#provenance">Provenance</a>
+      <a href="#pricing">Pricing</a>
+      <a href="#faq">Questions</a>
+    </nav>
+    <div class="actions">
+      <a class="signin" href="#">Sign in</a>
+      <a class="btn btn--solid btn--sm" href="#start">Start free</a>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+
+  <!-- ══════ Hero ══════ -->
+  <section class="hero">
+    <div class="wrap">
+      <div class="hero-grid">
+        <div>
+          <p class="mono rise">Product analytics, on your warehouse</p>
+          <h1 class="rise" style="--d:1">Know what happened. <em>Then know why.</em></h1>
+          <p class="lede rise" style="--d:2">Ordinal turns the events already in your warehouse into charts your whole team can read, and every number on them links back to the rows and the SQL it came from.</p>
+          <div class="cta rise" style="--d:3">
+            <a class="btn btn--solid" href="#start">Start free <span class="arr" aria-hidden="true">→</span></a>
+            <a class="btn" href="#provenance">See how a number is made</a>
+            <small>Free up to 1M events a month. No card.</small>
+          </div>
+        </div>
+        <ul class="notes rise" style="--d:4" aria-label="Key facts">
+          <li><sup>1</sup><span><b>Nothing is sampled.</b> Queries run on every row, every time.</span></li>
+          <li><sup>2</sup><span><b>Your data stays put.</b> Ordinal reads from Snowflake, BigQuery, Postgres or ClickHouse.</span></li>
+          <li><sup>3</sup><span><b>Live in an afternoon.</b> Point it at an events table and the first charts draw themselves.</span></li>
+        </ul>
+      </div>
+
+      <figure class="fig rise" style="--d:5">
+        <div class="viz-root">
+          <div class="viz-bar">
+            <h3><span class="crumb">Acme / </span>Growth overview</h3>
+            <span class="chip">Last 12 weeks</span>
+            <span class="chip">All plans</span>
+          </div>
+
+          <dl class="tiles">
+            <div class="tile">
+              <dt>Weekly active accounts</dt>
+              <dd class="val">45.5K</dd>
+              <dd class="delta"><b>▲ 8.1%</b> vs prior week</dd>
+            </div>
+            <div class="tile">
+              <dt>Activation rate</dt>
+              <dd class="val">41.8%</dd>
+              <dd class="delta"><b>▲ 2.1 pts</b> vs prior week</dd>
+            </div>
+            <div class="tile">
+              <dt>Median time to first chart</dt>
+              <dd class="val">3m 12s</dd>
+              <dd class="delta"><b>▼ 18s</b> vs prior week</dd>
+            </div>
+          </dl>
+
+          <div class="panels">
+            <div class="panel">
+              <div class="panel-head">
+                <h4>Weekly active accounts, by channel</h4>
+                <div class="legend"><span><i></i>Self-serve</span><span><i></i>Sales-led</span></div>
+              </div>
+              <div class="chart-scroll">
+                <svg class="chart" viewBox="0 0 650 244" role="img" aria-label="Line chart of weekly active accounts over 12 weeks. Self-serve grew from 14.2K to 27.4K; sales-led grew from 9.8K to 18.1K.">
+                  <line class="base" x1="40" x2="560" y1="216" y2="216"/>
+                  <text class="tick" x="32" y="220" text-anchor="end">0</text>
+                  <line class="grid" x1="40" x2="560" y1="149.3" y2="149.3"/>
+                  <text class="tick" x="32" y="153.3" text-anchor="end">10K</text>
+                  <line class="grid" x1="40" x2="560" y1="82.7" y2="82.7"/>
+                  <text class="tick" x="32" y="86.7" text-anchor="end">20K</text>
+                  <line class="grid" x1="40" x2="560" y1="16" y2="16"/>
+                  <text class="tick" x="32" y="20" text-anchor="end">30K</text>
+                  <text class="tick" x="87.3" y="236" text-anchor="middle">Oct 5</text>
+                  <text class="tick" x="181.8" y="236" text-anchor="middle">Oct 19</text>
+                  <text class="tick" x="276.4" y="236" text-anchor="middle">Nov 2</text>
+                  <text class="tick" x="370.9" y="236" text-anchor="middle">Nov 16</text>
+                  <text class="tick" x="465.5" y="236" text-anchor="middle">Nov 30</text>
+                  <text class="tick" x="560" y="236" text-anchor="middle">Dec 14</text>
+                  <path class="line s2" pathLength="1" d="M40 150.7 L87.3 148.7 L134.5 145.3 L181.8 146.7 L229.1 141.3 L276.4 136.7 L323.6 132 L370.9 128.7 L418.2 120 L465.5 112 L512.7 103.3 L560 95.3"/>
+                  <path class="line s1" pathLength="1" d="M40 121.3 L87.3 115.3 L134.5 110.7 L181.8 103.3 L229.1 100 L276.4 90.7 L323.6 85.3 L370.9 74 L418.2 68.7 L465.5 56.7 L512.7 48 L560 33.3"/>
+                  <g class="end"><circle class="dot s2" cx="560" cy="95.3" r="5"/><circle class="dot s1" cx="560" cy="33.3" r="5"/>
+                    <text class="end-v" x="572" y="34.3">27.4K</text><text class="end-n" x="572" y="48.3">Self-serve</text>
+                    <text class="end-v" x="572" y="96.3">18.1K</text><text class="end-n" x="572" y="110.3">Sales-led</text></g>
+                  <g class="pt"><rect class="hit" x="16.4" y="16" width="47.3" height="200"/><g class="tip"><line class="cross" x1="40" x2="40" y1="16" y2="216"/><circle class="dot s2" cx="40" cy="150.7" r="5"/><circle class="dot s1" cx="40" cy="121.3" r="5"/><rect class="tip-box" x="52" y="128" width="134" height="62" rx="6"/><text class="tip-d" x="64" y="146">Week of Sep 28</text><rect class="key s1" x="64" y="157" width="10" height="2" rx="1"/><text class="tip-n" x="80" y="162">Self-serve</text><text class="tip-v" x="174" y="162" text-anchor="end">14.2K</text><rect class="key s2" x="64" y="173" width="10" height="2" rx="1"/><text class="tip-n" x="80" y="178">Sales-led</text><text class="tip-v" x="174" y="178" text-anchor="end">9.8K</text></g></g>
+                  <g class="pt"><rect class="hit" x="63.7" y="16" width="47.3" height="200"/><g class="tip"><line class="cross" x1="87.3" x2="87.3" y1="16" y2="216"/><circle class="dot s2" cx="87.3" cy="148.7" r="5"/><circle class="dot s1" cx="87.3" cy="115.3" r="5"/><rect class="tip-box" x="99.3" y="128" width="134" height="62" rx="6"/><text class="tip-d" x="111.3" y="146">Week of Oct 5</text><rect class="key s1" x="111.3" y="157" width="10" height="2" rx="1"/><text class="tip-n" x="127.3" y="162">Self-serve</text><text class="tip-v" x="221.3" y="162" text-anchor="end">15.1K</text><rect class="key s2" x="111.3" y="173" width="10" height="2" rx="1"/><text class="tip-n" x="127.3" y="178">Sales-led</text><text class="tip-v" x="221.3" y="178" text-anchor="end">10.1K</text></g></g>
+                  <g class="pt"><rect class="hit" x="110.9" y="16" width="47.3" height="200"/><g class="tip"><line class="cross" x1="134.5" x2="134.5" y1="16" y2="216"/><circle class="dot s2" cx="134.5" cy="145.3" r="5"/><circle class="dot s1" cx="134.5" cy="110.7" r="5"/><rect class="tip-box" x="146.5" y="128" width="134" height="62" rx="6"/><text class="tip-d" x="158.5" y="146">Week of Oct 12</text><rect class="key s1" x="158.5" y="157" width="10" height="2" rx="1"/><text class="tip-n" x="174.5" y="162">Self-serve</text><text class="tip-v" x="268.5" y="162" text-anchor="end">15.8K</text><rect class="key s2" x="158.5" y="173" width="10" height="2" rx="1"/><text class="tip-n" x="174.5" y="178">Sales-led</text><text class="tip-v" x="268.5" y="178" text-anchor="end">10.6K</text></g></g>
+                  <g class="pt"><rect class="hit" x="158.2" y="16" width="47.3" height="200"/><g class="tip"><line class="cross" x1="181.8" x2="181.8" y1="16" y2="216"/><circle class="dot s2" cx="181.8" cy="146.7" r="5"/><circle class="dot s1" cx="181.8" cy="103.3" r="5"/><rect class="tip-box" x="193.8" y="128" width="134" height="62" rx="6"/><text class="tip-d" x="205.8" y="146">Week of Oct 19</text><rect class="key s1" x="205.8" y="157" width="10" height="2" rx="1"/><text class="tip-n" x="221.8" y="162">Self-serve</text><text class="tip-v" x="315.8" y="162" text-anchor="end">16.9K</text><rect class="key s2" x="205.8" y="173" width="10" height="2" rx="1"/><text class="tip-n" x="221.8" y="178">Sales-led</text><text class="tip-v" x="315.8" y="178" text-anchor="end">10.4K</text></g></g>
+                  <g class="pt"><rect class="hit" x="205.5" y="16" width="47.3" height="200"/><g class="tip"><line class="cross" x1="229.1" x2="229.1" y1="16" y2="216"/><circle class="dot s2" cx="229.1" cy="141.3" r="5"/><circle class="dot s1" cx="229.1" cy="100" r="5"/><rect class="tip-box" x="241.1" y="128" width="134" height="62" rx="6"/><text class="tip-d" x="253.1" y="146">Week of Oct 26</text><rect class="key s1" x="253.1" y="157" width="10" height="2" rx="1"/><text class="tip-n" x="269.1" y="162">Self-serve</text><text class="tip-v" x="363.1" y="162" text-anchor="end">17.4K</text><rect class="key s2" x="253.1" y="173" width="10" height="2" rx="1"/><text class="tip-n" x="269.1" y="178">Sales-led</text><text class="tip-v" x="363.1" y="178" text-anchor="end">11.2K</text></g></g>
+                  <g class="pt"><rect class="hit" x="252.8" y="16" width="47.3" height="200"/><g class="tip"><line class="cross" x1="276.4" x2="276.4" y1="16" y2="216"/><circle class="dot s2" cx="276.4" cy="136.7" r="5"/><circle class="dot s1" cx="276.4" cy="90.7" r="5"/><rect class="tip-box" x="288.4" y="128" width="134" height="62" rx="6"/><text class="tip-d" x="300.4" y="146">Week of Nov 2</text><rect class="key s1" x="300.4" y="157" width="10" height="2" rx="1"/><text class="tip-n" x="316.4" y="162">Self-serve</text><text class="tip-v" x="410.4" y="162" text-anchor="end">18.8K</text><rect class="key s2" x="300.4" y="173" width="10" height="2" rx="1"/><text class="tip-n" x="316.4" y="178">Sales-led</text><text class="tip-v" x="410.4" y="178" text-anchor="end">11.9K</text></g></g>
+                  <g class="pt"><rect class="hit" x="300.0" y="16" width="47.3" height="200"/><g class="tip"><line class="cross" x1="323.6" x2="323.6" y1="16" y2="216"/><circle class="dot s2" cx="323.6" cy="132" r="5"/><circle class="dot s1" cx="323.6" cy="85.3" r="5"/><rect class="tip-box" x="177.60000000000002" y="20" width="134" height="62" rx="6"/><text class="tip-d" x="189.60000000000002" y="38">Week of Nov 9</text><rect class="key s1" x="189.60000000000002" y="49" width="10" height="2" rx="1"/><text class="tip-n" x="205.60000000000002" y="54">Self-serve</text><text class="tip-v" x="299.6" y="54" text-anchor="end">19.6K</text><rect class="key s2" x="189.60000000000002" y="65" width="10" height="2" rx="1"/><text class="tip-n" x="205.60000000000002" y="70">Sales-led</text><text class="tip-v" x="299.6" y="70" text-anchor="end">12.6K</text></g></g>
+                  <g class="pt"><rect class="hit" x="347.3" y="16" width="47.3" height="200"/><g class="tip"><line class="cross" x1="370.9" x2="370.9" y1="16" y2="216"/><circle class="dot s2" cx="370.9" cy="128.7" r="5"/><circle class="dot s1" cx="370.9" cy="74" r="5"/><rect class="tip-box" x="224.89999999999998" y="20" width="134" height="62" rx="6"/><text class="tip-d" x="236.89999999999998" y="38">Week of Nov 16</text><rect class="key s1" x="236.89999999999998" y="49" width="10" height="2" rx="1"/><text class="tip-n" x="252.89999999999998" y="54">Self-serve</text><text class="tip-v" x="346.9" y="54" text-anchor="end">21.3K</text><rect class="key s2" x="236.89999999999998" y="65" width="10" height="2" rx="1"/><text class="tip-n" x="252.89999999999998" y="70">Sales-led</text><text class="tip-v" x="346.9" y="70" text-anchor="end">13.1K</text></g></g>
+                  <g class="pt"><rect class="hit" x="394.6" y="16" width="47.3" height="200"/><g class="tip"><line class="cross" x1="418.2" x2="418.2" y1="16" y2="216"/><circle class="dot s2" cx="418.2" cy="120" r="5"/><circle class="dot s1" cx="418.2" cy="68.7" r="5"/><rect class="tip-box" x="272.2" y="20" width="134" height="62" rx="6"/><text class="tip-d" x="284.2" y="38">Week of Nov 23</text><rect class="key s1" x="284.2" y="49" width="10" height="2" rx="1"/><text class="tip-n" x="300.2" y="54">Self-serve</text><text class="tip-v" x="394.2" y="54" text-anchor="end">22.1K</text><rect class="key s2" x="284.2" y="65" width="10" height="2" rx="1"/><text class="tip-n" x="300.2" y="70">Sales-led</text><text class="tip-v" x="394.2" y="70" text-anchor="end">14.4K</text></g></g>
+                  <g class="pt"><rect class="hit" x="441.9" y="16" width="47.3" height="200"/><g class="tip"><line class="cross" x1="465.5" x2="465.5" y1="16" y2="216"/><circle class="dot s2" cx="465.5" cy="112" r="5"/><circle class="dot s1" cx="465.5" cy="56.7" r="5"/><rect class="tip-box" x="319.5" y="20" width="134" height="62" rx="6"/><text class="tip-d" x="331.5" y="38">Week of Nov 30</text><rect class="key s1" x="331.5" y="49" width="10" height="2" rx="1"/><text class="tip-n" x="347.5" y="54">Self-serve</text><text class="tip-v" x="441.5" y="54" text-anchor="end">23.9K</text><rect class="key s2" x="331.5" y="65" width="10" height="2" rx="1"/><text class="tip-n" x="347.5" y="70">Sales-led</text><text class="tip-v" x="441.5" y="70" text-anchor="end">15.6K</text></g></g>
+                  <g class="pt"><rect class="hit" x="489.1" y="16" width="47.3" height="200"/><g class="tip"><line class="cross" x1="512.7" x2="512.7" y1="16" y2="216"/><circle class="dot s2" cx="512.7" cy="103.3" r="5"/><circle class="dot s1" cx="512.7" cy="48" r="5"/><rect class="tip-box" x="366.70000000000005" y="20" width="134" height="62" rx="6"/><text class="tip-d" x="378.70000000000005" y="38">Week of Dec 7</text><rect class="key s1" x="378.70000000000005" y="49" width="10" height="2" rx="1"/><text class="tip-n" x="394.70000000000005" y="54">Self-serve</text><text class="tip-v" x="488.70000000000005" y="54" text-anchor="end">25.2K</text><rect class="key s2" x="378.70000000000005" y="65" width="10" height="2" rx="1"/><text class="tip-n" x="394.70000000000005" y="70">Sales-led</text><text class="tip-v" x="488.70000000000005" y="70" text-anchor="end">16.9K</text></g></g>
+                  <g class="pt"><rect class="hit" x="536.4" y="16" width="47.3" height="200"/><g class="tip"><line class="cross" x1="560" x2="560" y1="16" y2="216"/><circle class="dot s2" cx="560" cy="95.3" r="5"/><circle class="dot s1" cx="560" cy="33.3" r="5"/><rect class="tip-box" x="414" y="20" width="134" height="62" rx="6"/><text class="tip-d" x="426" y="38">Week of Dec 14</text><rect class="key s1" x="426" y="49" width="10" height="2" rx="1"/><text class="tip-n" x="442" y="54">Self-serve</text><text class="tip-v" x="536" y="54" text-anchor="end">27.4K</text><rect class="key s2" x="426" y="65" width="10" height="2" rx="1"/><text class="tip-n" x="442" y="70">Sales-led</text><text class="tip-v" x="536" y="70" text-anchor="end">18.1K</text></g></g>
+                </svg>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-head">
+                <h4>Signup funnel</h4>
+                <span class="sub">Accounts, last 7 days</span>
+              </div>
+              <ol class="funnel">
+                <li style="--w:1;--i:0">Visited<span class="track"><span class="bar"></span><span class="v"><b>128K</b></span></span></li>
+                <li style="--w:.245;--i:1">Signed up<span class="track"><span class="bar"></span><span class="v"><b>31.4K</b> · 24.5%</span></span></li>
+                <li style="--w:.102;--i:2">Activated<span class="track"><span class="bar"></span><span class="v"><b>13.1K</b> · 41.8%</span></span></li>
+                <li style="--w:.023;--i:3">Paid<span class="track"><span class="bar"></span><span class="v"><b>2.9K</b> · 22.1%</span></span></li>
+              </ol>
+              <p class="funnel-note">Percentages are step-over-step. <b>Signed up → Activated</b> improved most this week.</p>
+            </div>
+          </div>
+        </div>
+        <figcaption>
+          <span><b>Fig. 1</b> — A growth overview in Ordinal. Hover the chart to read any week.</span>
+          <span>Illustrative data</span>
+        </figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- ══════ Logos ══════ -->
+  <section class="logos" aria-label="Customers">
+    <div class="wrap">
+      <span class="mono">Read daily at</span>
+      <ul>
+        <li>Halcyon</li>
+        <li>Northfold</li>
+        <li>pillar.dev</li>
+        <li>Quarto &amp; Vine</li>
+        <li>brightloop</li>
+        <li>Tessera Labs</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ══════ Method ══════ -->
+  <section class="section" id="method">
+    <div class="wrap">
+      <div class="sec-head">
+        <p class="mono">§ 1 — Method</p>
+        <div>
+          <h2>Four things a dashboard should do, <em>in order.</em></h2>
+          <p>Most analytics tools stop at the chart. Ordinal keeps going until someone on your team can say what changed, who it affected, and whether to care.</p>
+        </div>
+      </div>
+      <ol class="method">
+        <li>
+          <span class="n">1st</span>
+          <h3>Count honestly</h3>
+          <p>Metrics are defined once, in one place, against your own tables. The number in the board deck is the number in the dashboard.</p>
+        </li>
+        <li>
+          <span class="n">2nd</span>
+          <h3>Compare fairly</h3>
+          <p>Every figure comes with its prior period and its normal range, so a 6% dip reads as a Tuesday, not an incident.</p>
+        </li>
+        <li>
+          <span class="n">3rd</span>
+          <h3>Explain the change</h3>
+          <p>When a metric moves, Ordinal splits it by plan, channel, cohort and release, and ranks the segments that moved it.</p>
+        </li>
+        <li>
+          <span class="n">4th</span>
+          <h3>Tell the right person</h3>
+          <p>Alerts go to the owner of the metric with the chart, the segment and the query attached. No screenshot, no thread.</p>
+        </li>
+      </ol>
+
+      <!-- Provenance -->
+      <div class="prov" id="provenance">
+        <div>
+          <p class="mono">§ 2 — Provenance</p>
+          <h3 style="margin-top:14px">Ask in a sentence. Check the answer in SQL.</h3>
+          <p>Type a question the way you would ask a colleague. Ordinal writes the query, runs it on your warehouse and shows both, so the analyst who gets asked “is this right?” can answer in a minute.</p>
+          <ul class="checks">
+            <li>Click any figure to open the rows behind it</li>
+            <li>Edit the generated SQL and save it as a metric</li>
+            <li>Every chart records who defined it and when it changed</li>
+          </ul>
+        </div>
+        <figure>
+          <div class="sheet">
+            <div class="ask">
+              <span class="mono">Question</span>
+              <p class="q">Which onboarding step loses the most trial accounts?</p>
+            </div>
+            <table>
+              <thead>
+                <tr><th scope="col">Step</th><th scope="col">Entered</th><th scope="col">Dropped</th><th scope="col">Drop-off</th></tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row">Create workspace</th><td>4,812</td><td>389</td><td>8.1%</td></tr>
+                <tr class="top"><th scope="row">Connect a source</th><td>4,423</td><td>1,674</td><td>37.8%</td></tr>
+                <tr><th scope="row">Invite a teammate</th><td>2,749</td><td>512</td><td>18.6%</td></tr>
+                <tr><th scope="row">Save first chart</th><td>2,237</td><td>226</td><td>10.1%</td></tr>
+              </tbody>
+            </table>
+<pre class="sql"><b>select</b> step, count(*) <b>as</b> entered,
+       count(*) <b>filter</b> (<b>where</b> next_step_at <b>is null</b>) <b>as</b> dropped
+<b>from</b> analytics.onboarding_steps
+<b>where</b> trial_started_at &gt;= current_date - 30
+<b>group by</b> step <b>order by</b> min(step_index);</pre>
+            <div class="sheet-foot"><span>4,812 accounts · 4 rows · 0.8s</span><span>snowflake / analytics</span></div>
+          </div>
+          <figcaption class="mono" style="margin-top:14px;text-transform:none;letter-spacing:0;font-weight:400;font-size:12.5px"><b style="font-weight:500;color:var(--ink)">Fig. 2</b> — An answer with its working shown. Illustrative data.</figcaption>
+        </figure>
+      </div>
+
+      <dl class="figures">
+        <div><dd>11<small> min</small></dd><dt>Median time from connecting a warehouse to a first shared chart.</dt></div>
+        <div><dd>0<small> rows</small></dd><dt>Copied out of your warehouse. Ordinal queries in place and caches only results.</dt></div>
+        <div><dd>100<small>%</small></dd><dt>Of events counted on every query. Sampling is not a setting we offer.</dt></div>
+      </dl>
+    </div>
+  </section>
+
+  <!-- ══════ Quote ══════ -->
+  <section class="quote">
+    <div class="wrap">
+      <blockquote>
+        <span class="mono">§ 3 — In the field</span>
+        <div>
+          <p>“Our Monday metrics review used to open with twenty minutes of arguing about whose number was right. Now it opens with the number, and we spend the hour on what to do about it.”</p>
+          <footer><b>Ines Okafor</b> · Head of Data, Northfold</footer>
+        </div>
+      </blockquote>
+    </div>
+  </section>
+
+  <!-- ══════ Pricing ══════ -->
+  <section class="section" id="pricing">
+    <div class="wrap">
+      <div class="sec-head">
+        <p class="mono">§ 4 — Pricing</p>
+        <div>
+          <h2>Priced by events, <em>not by who is curious.</em></h2>
+          <p>Seats are unlimited on every paid plan, because analytics nobody can open is not worth much.</p>
+        </div>
+      </div>
+      <div class="plans">
+        <article class="plan">
+          <h3>Notebook</h3>
+          <p class="price">$0</p>
+          <p>For side projects and for finding out whether Ordinal suits you.</p>
+          <ul>
+            <li>1M events a month</li>
+            <li>3 seats, 1 warehouse</li>
+            <li>Unlimited charts and dashboards</li>
+            <li>90 days of query history</li>
+          </ul>
+          <a class="btn" href="#start">Start free</a>
+        </article>
+        <article class="plan">
+          <h3>Team <span>Most teams</span></h3>
+          <p class="price">$240<small> / month</small></p>
+          <p>For product teams that review their numbers every week.</p>
+          <ul>
+            <li>25M events a month, then $8 per million</li>
+            <li>Unlimited seats and warehouses</li>
+            <li>Change explanations and alerts</li>
+            <li>Metric definitions with version history</li>
+            <li>Slack and email digests</li>
+          </ul>
+          <a class="btn btn--solid" href="#start">Start a 30-day trial</a>
+        </article>
+        <article class="plan">
+          <h3>Enterprise</h3>
+          <p class="price">Custom</p>
+          <p>For companies with a security review and a data platform team.</p>
+          <ul>
+            <li>Volume pricing above 500M events</li>
+            <li>SSO, SCIM and audit log</li>
+            <li>Row-level permissions</li>
+            <li>Deploy in your own cloud account</li>
+            <li>Named support engineer</li>
+          </ul>
+          <a class="btn" href="#start">Talk to us</a>
+        </article>
+      </div>
+      <p class="plans-note">Prices in USD, billed monthly. Annual billing takes two months off.</p>
+    </div>
+  </section>
+
+  <!-- ══════ FAQ ══════ -->
+  <section class="section" id="faq">
+    <div class="wrap">
+      <div class="sec-head">
+        <p class="mono">§ 5 — Questions</p>
+        <div><h2>Asked before signing up.</h2></div>
+      </div>
+      <div class="faq">
+        <details open>
+          <summary>Do I need to send my events to Ordinal?</summary>
+          <p>No. Ordinal connects to the warehouse you already have with a read-only role and queries it in place. If you do not collect events yet, our open-source snippet writes them straight to your warehouse.</p>
+        </details>
+        <details>
+          <summary>Will it run up my warehouse bill?</summary>
+          <p>Ordinal caches results, builds incremental rollups for the metrics you look at most, and shows the estimated cost of a query before it runs. You can set a daily budget per workspace.</p>
+        </details>
+        <details>
+          <summary>How are plain-language questions answered?</summary>
+          <p>A question is translated into SQL against your metric definitions, never against raw guesses at table names. You always see the query, and nothing is saved as a metric until a person approves it.</p>
+        </details>
+        <details>
+          <summary>Can we bring our existing dbt models?</summary>
+          <p>Yes. Ordinal reads dbt models and semantic-layer metrics, keeps them in sync on every merge, and marks which charts a model change will affect before you ship it.</p>
+        </details>
+        <details>
+          <summary>What happens if we go over our event limit?</summary>
+          <p>Nothing breaks. Dashboards keep working, we email the workspace owner, and overage is billed at the per-million rate on your plan. On Notebook, we ask you to upgrade within 14 days.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════ Closing ══════ -->
+  <section class="close" id="start">
+    <div class="wrap">
+      <h2>Put your numbers <em>in order.</em></h2>
+      <div>
+        <p>Connect a warehouse and share your first chart today. The free plan stays free.</p>
+        <form class="signup" action="#" method="post">
+          <label class="sr-only" for="email">Work email</label>
+          <input id="email" name="email" type="email" placeholder="you@company.com" autocomplete="email" required>
+          <button type="submit">Start free</button>
+        </form>
+        <small>No card required · SOC 2 Type II · Read-only access to your data</small>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <div class="foot-grid">
+      <div>
+        <a class="brand" href="#" aria-label="Ordinal home">
+          <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">
+            <rect x="1" y="14" width="4" height="7" fill="currentColor"/>
+            <rect x="9" y="8" width="4" height="13" fill="currentColor"/>
+            <rect x="17" y="1" width="4" height="20" fill="var(--accent-mark)"/>
+          </svg>
+          Ordinal
+        </a>
+        <p>Product analytics that shows its work.</p>
+      </div>
+      <nav aria-label="Product">
+        <h4 class="mono">Product</h4>
+        <ul><li><a href="#method">Method</a></li><li><a href="#provenance">Provenance</a></li><li><a href="#pricing">Pricing</a></li><li><a href="#">Changelog</a></li></ul>
+      </nav>
+      <nav aria-label="Resources">
+        <h4 class="mono">Resources</h4>
+        <ul><li><a href="#">Documentation</a></li><li><a href="#">Metric library</a></li><li><a href="#">Status</a></li><li><a href="#">Security</a></li></ul>
+      </nav>
+      <nav aria-label="Company">
+        <h4 class="mono">Company</h4>
+        <ul><li><a href="#">About</a></li><li><a href="#">Careers</a></li><li><a href="#">Privacy</a></li><li><a href="#">Terms</a></li></ul>
+      </nav>
+    </div>
+    <div class="colophon mono">
+      <span>© 2026 Ordinal Analytics, Inc.</span>
+      <span>Set in Newsreader &amp; Schibsted Grotesk</span>
+    </div>
+  </div>
+</footer>
+</body>
+</html>

@@ -17,5 +17,6 @@ Each folder is one episode: the prompt we used, what the plugin added, the numbe
 | --- | --- | --- |
 | Claude Code plugins, start to finish | commit-commands 1.0.1 (Anthropic's built-in directory) | [plugin-install](plugin-install/) |
 | Taste skill: can a skill stop Claude Code making generic pages? | [Leonxlnx/taste-skill](https://github.com/Leonxlnx/taste-skill) 2.5.1 | [taste-skill](taste-skill/) |
+| Three design skills and the built-in one, on one prompt | UI UX Pro Max 2.15.0, Impeccable 4.13.16, taste-skill 2.5.1 | [design-skills](design-skills/) |
 
 Plugins belong to their authors; we link to them rather than copy them here.

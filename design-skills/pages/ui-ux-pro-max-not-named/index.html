@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plumbline — Analytics that measure true</title>
+<meta name="description" content="Plumbline is product analytics for teams who want the real number: funnels, retention and SQL on one honest dataset, with no cookies and no sampling.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Schibsted+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #f3efe6;
+    --paper-2: #ebe6d9;
+    --ink: #16150f;
+    --ink-2: #5f5b50;
+    --rule: #16150f26;
+    --red: #d63a17;
+    --red-deep: #b62f10;
+    --serif: "Instrument Serif", "Iowan Old Style", Georgia, serif;
+    --sans: "Schibsted Grotesk", "Helvetica Neue", sans-serif;
+    --mono: "DM Mono", ui-monospace, Menlo, monospace;
+    --gutter: clamp(1.25rem, 4vw, 3.5rem);
+    --max: 78rem;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background-color: var(--paper);
+    /* graph paper */
+    background-image:
+      linear-gradient(to right, #16150f0d 1px, transparent 1px),
+      linear-gradient(to bottom, #16150f0d 1px, transparent 1px);
+    background-size: 24px 24px;
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 1.0625rem;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+  /* grain */
+  body::before {
+    content: "";
+    position: fixed; inset: 0;
+    pointer-events: none;
+    z-index: 100;
+    opacity: .35;
+    mix-blend-mode: multiply;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .22 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  a { color: inherit; }
+  a:focus-visible, .btn:focus-visible { outline: 2px solid var(--red); outline-offset: 3px; }
+  ::selection { background: var(--red); color: var(--paper); }
+
+  .wrap { max-width: var(--max); margin: 0 auto; padding: 0 var(--gutter); }
+  .mono {
+    font-family: var(--mono);
+    font-size: .75rem;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+  }
+  .muted { color: var(--ink-2); }
+  h1, h2, h3 { font-family: var(--serif); font-weight: 400; margin: 0; letter-spacing: -.01em; }
+  h2 { font-size: clamp(2.4rem, 5.2vw, 4.25rem); line-height: 1; }
+  h3 { font-size: 2rem; line-height: 1.05; }
+  em { font-style: italic; color: var(--red); }
+  p { margin: 0; }
+
+  /* ---------- Buttons ---------- */
+  .btn {
+    display: inline-flex; align-items: center; gap: .6em;
+    padding: .85em 1.3em;
+    font: 500 .95rem var(--sans);
+    text-decoration: none;
+    border: 1.5px solid var(--ink);
+    background: var(--ink); color: var(--paper);
+    box-shadow: 0 0 0 var(--red);
+    transition: transform .18s ease, box-shadow .18s ease;
+  }
+  .btn:hover { transform: translate(-3px, -3px); box-shadow: 5px 5px 0 var(--red); }
+  .btn:active { transform: none; box-shadow: 0 0 0 var(--red); }
+  .btn--ghost { background: transparent; color: var(--ink); }
+  .btn--ghost:hover { box-shadow: 5px 5px 0 var(--ink); }
+  .btn .arrow { transition: transform .18s ease; }
+  .btn:hover .arrow { transform: translateX(3px); }
+
+  /* ---------- Header ---------- */
+  header.top {
+    border-bottom: 1.5px solid var(--ink);
+    background: var(--paper);
+    position: sticky; top: 0; z-index: 50;
+  }
+  .top .wrap { display: flex; align-items: center; gap: 2rem; height: 4rem; }
+  .logo {
+    display: inline-flex; align-items: center; gap: .55rem;
+    font-family: var(--serif); font-size: 1.6rem; line-height: 1;
+    text-decoration: none;
+  }
+  .logo svg { width: 14px; height: 26px; }
+  .top nav { margin-left: auto; display: flex; gap: 1.75rem; }
+  .top nav a {
+    text-decoration: none; font-size: .95rem;
+    background: linear-gradient(var(--red), var(--red)) 0 100% / 0 1.5px no-repeat;
+    transition: background-size .2s ease;
+    padding-bottom: 2px;
+  }
+  .top nav a:hover { background-size: 100% 1.5px; }
+  .top .btn { padding: .55em 1em; font-size: .9rem; }
+
+  /* ---------- Hero ---------- */
+  .hero { position: relative; padding: clamp(3rem, 7vw, 6rem) 0 clamp(3rem, 6vw, 5rem); overflow: hidden; }
+  .hero .wrap {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    gap: clamp(2rem, 5vw, 5rem);
+    align-items: end;
+  }
+  .eyebrow { display: flex; align-items: center; gap: .75rem; margin-bottom: 1.75rem; }
+  .eyebrow::before { content: ""; width: 2.5rem; height: 1.5px; background: var(--red); }
+  h1 {
+    font-size: clamp(3.4rem, 9vw, 8rem);
+    line-height: .9;
+    letter-spacing: -.025em;
+  }
+  h1 span { display: block; }
+  h1 .indent { padding-left: .9em; }
+  .lede { max-width: 32rem; margin-top: 2rem; font-size: 1.2rem; color: #2e2c24; }
+  .cta { display: flex; flex-wrap: wrap; gap: .9rem; margin-top: 2.25rem; }
+  .fine { margin-top: 1.1rem; color: var(--ink-2); }
+
+  /* the plumb line */
+  .plumb {
+    position: absolute; top: 0; left: 50%;
+    width: 1.5px; height: 58%;
+    background: var(--red);
+    transform-origin: top center;
+    animation: sway 7s ease-in-out infinite;
+    pointer-events: none;
+  }
+  .plumb::after {
+    content: "";
+    position: absolute; bottom: -26px; left: 50%;
+    width: 16px; height: 28px;
+    transform: translateX(-50%);
+    background: var(--red);
+    clip-path: polygon(50% 100%, 0 30%, 22% 0, 78% 0, 100% 30%);
+  }
+  @keyframes sway { 0%, 100% { transform: rotate(.7deg); } 50% { transform: rotate(-.7deg); } }
+
+  /* figure plate */
+  .plate {
+    position: relative;
+    margin: 0;
+    background: var(--paper);
+    border: 1.5px solid var(--ink);
+    box-shadow: 10px 10px 0 var(--ink);
+  }
+  .plate-head, .plate figcaption {
+    display: flex; justify-content: space-between; gap: 1rem;
+    padding: .7rem 1rem;
+  }
+  .plate-head { border-bottom: 1.5px solid var(--ink); }
+  .plate figcaption { border-top: 1px solid var(--rule); color: var(--ink-2); }
+  .plate-body { padding: 1.25rem 1rem .5rem; }
+  .readout { display: flex; align-items: baseline; gap: .9rem; padding: 0 .25rem .5rem; }
+  .readout b { font: 400 3.5rem/1 var(--serif); letter-spacing: -.02em; }
+  .readout .delta { color: var(--red-deep); }
+  .chart { display: block; width: 100%; height: auto; }
+  .chart text { font-family: var(--mono); font-size: 10px; fill: var(--ink-2); letter-spacing: .06em; }
+  .chart .grid line { stroke: var(--ink); stroke-opacity: .14; }
+  .chart .prev { fill: none; stroke: var(--ink); stroke-width: 1.25; stroke-dasharray: 3 4; opacity: .55; }
+  .chart .now {
+    fill: none; stroke: var(--red); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round;
+    stroke-dasharray: 1; stroke-dashoffset: 1;
+    animation: draw 1.8s cubic-bezier(.6, .1, .2, 1) .5s forwards;
+  }
+  .chart .area { opacity: 0; animation: fade .8s ease 1.7s forwards; }
+  .chart .note { opacity: 0; animation: fade .5s ease 2.1s forwards; }
+  .chart .note text { fill: var(--ink); }
+  @keyframes draw { to { stroke-dashoffset: 0; } }
+  @keyframes fade { to { opacity: 1; } }
+
+  /* load-in */
+  .rise { opacity: 0; transform: translateY(18px); animation: rise .8s cubic-bezier(.2, .7, .2, 1) forwards; }
+  .d1 { animation-delay: .08s; } .d2 { animation-delay: .18s; } .d3 { animation-delay: .3s; }
+  .d4 { animation-delay: .42s; } .d5 { animation-delay: .54s; }
+  @keyframes rise { to { opacity: 1; transform: none; } }
+
+  /* ---------- Measurements strip ---------- */
+  .strip { border-block: 1.5px solid var(--ink); background: var(--paper); }
+  .strip .wrap { display: grid; grid-template-columns: repeat(4, 1fr); padding: 0; }
+  .strip div { padding: 1.5rem var(--gutter); border-left: 1px solid var(--rule); }
+  .strip div:first-child { border-left: 0; }
+  .strip b { display: block; font: 400 clamp(2.2rem, 4vw, 3.25rem)/1 var(--serif); margin-bottom: .4rem; }
+  .strip b sup { font-size: .45em; color: var(--red); margin-left: .1em; }
+
+  /* ---------- Features ---------- */
+  section { padding: clamp(4rem, 9vw, 8rem) 0; }
+  .sec-head { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; align-items: end; margin-bottom: clamp(2.5rem, 5vw, 4rem); }
+  .sec-head p:last-child { max-width: 30rem; color: #2e2c24; }
+  .sec-head .mono { margin-bottom: 1rem; color: var(--red-deep); }
+
+  .features { display: grid; grid-template-columns: repeat(12, 1fr); gap: 1.5rem; }
+  .card {
+    background: var(--paper);
+    border: 1.5px solid var(--ink);
+    padding: 1.5rem;
+    display: flex; flex-direction: column; gap: 1rem;
+    transition: transform .2s ease, box-shadow .2s ease;
+  }
+  .card:hover { transform: translate(-4px, -4px); box-shadow: 8px 8px 0 var(--ink); }
+  .card .num { display: flex; justify-content: space-between; color: var(--ink-2); }
+  .card p { color: #2e2c24; max-width: 34rem; }
+  .card .viz { margin-top: auto; padding-top: 1rem; }
+  .c-funnel { grid-column: span 7; }
+  .c-cohort { grid-column: span 5; grid-row: span 2; margin-top: 3rem; }
+  .c-sql { grid-column: 2 / span 6; }
+  .c-alerts { grid-column: 3 / -1; background: var(--red); color: var(--paper); border-color: var(--ink); }
+  @media (min-width: 60.01rem) {
+    .c-alerts { display: grid; grid-template-columns: 1fr 1fr; column-gap: 2.5rem; align-items: center; }
+    .c-alerts > :not(.viz) { grid-column: 1; }
+    .c-alerts .viz { grid-column: 2; grid-row: 1 / span 3; padding: 0; }
+  }
+  .c-alerts .num, .c-alerts p { color: #fff4ec; }
+
+  /* funnel */
+  .funnel { display: grid; gap: .5rem; }
+  .funnel .row { display: grid; grid-template-columns: 6.5rem 1fr 3.2rem; align-items: center; gap: .75rem; }
+  .funnel .bar { height: 1.6rem; background: var(--paper-2); position: relative; }
+  .funnel .bar i {
+    position: absolute; inset: 0 auto 0 0; width: var(--w);
+    background: var(--ink);
+    transform-origin: left; animation: grow 1s cubic-bezier(.2, .7, .2, 1) both;
+  }
+  .funnel .row:last-child .bar i { background: var(--red); }
+  .funnel .row > span:last-child { text-align: right; }
+  @keyframes grow { from { transform: scaleX(0); } }
+
+  /* cohort heatmap */
+  .cohort { display: grid; grid-template-columns: 3rem repeat(6, 1fr); gap: 3px; align-items: center; }
+  .cohort .lab { color: var(--ink-2); font-size: .65rem; }
+  .cohort .hd { text-align: center; }
+  .cohort i { aspect-ratio: 1.25; background: var(--red); opacity: var(--v); }
+  .cohort i.x { background: none; border: 1px dashed var(--rule); opacity: 1; }
+
+  /* code */
+  pre {
+    margin: 0; padding: 1.1rem 1.25rem;
+    background: var(--ink); color: #e9e4d6;
+    font: 400 .82rem/1.7 var(--mono);
+    overflow-x: auto;
+  }
+  pre code { font: inherit; }
+  .features { align-items: start; }
+  pre .k { color: #ff8a66; } pre .c { color: #8d887a; } pre .s { color: #d9c98a; }
+
+  /* alerts */
+  .ping { display: flex; align-items: center; gap: .75rem; padding: .8rem 1rem; background: var(--paper); color: var(--ink); border: 1.5px solid var(--ink); }
+  .ping::before { content: ""; width: .6rem; height: .6rem; border-radius: 50%; background: var(--red); flex: none; animation: pulse 1.8s ease-out infinite; }
+  @keyframes pulse { 0% { box-shadow: 0 0 0 0 #d63a1799; } 100% { box-shadow: 0 0 0 .8rem #d63a1700; } }
+
+  /* ---------- Install (dark) ---------- */
+  .install {
+    background: var(--ink); color: var(--paper);
+    background-image:
+      linear-gradient(to right, #f3efe60f 1px, transparent 1px),
+      linear-gradient(to bottom, #f3efe60f 1px, transparent 1px);
+    background-size: 24px 24px;
+  }
+  .install .wrap { display: grid; grid-template-columns: 1fr 1.1fr; gap: clamp(2rem, 6vw, 6rem); align-items: center; }
+  .install em { color: #ff6a42; }
+  .install .mono { color: #ff8a66; margin-bottom: 1rem; }
+  .install p.body { margin-top: 1.5rem; color: #cfc9b9; max-width: 28rem; }
+  .install pre { border: 1.5px solid var(--paper); background: #0d0c08; box-shadow: 10px 10px 0 var(--red); }
+  .install ul { list-style: none; margin: 2rem 0 0; padding: 0; border-top: 1px solid #f3efe633; }
+  .install li { display: flex; gap: 1rem; padding: .85rem 0; border-bottom: 1px solid #f3efe633; }
+  .install li span:first-child { color: #ff8a66; flex: none; width: 2rem; }
+
+  /* ---------- Pricing ---------- */
+  .tiers { display: grid; grid-template-columns: repeat(3, 1fr); border: 1.5px solid var(--ink); background: var(--paper); }
+  .tier { padding: 2rem 1.75rem 2.25rem; border-left: 1.5px solid var(--ink); display: flex; flex-direction: column; }
+  .tier:first-child { border-left: 0; }
+  .tier.pick { background: var(--ink); color: var(--paper); margin: -1rem 0; box-shadow: 10px 10px 0 var(--red); border-left: 0; }
+  .tier .price { font: 400 4.5rem/1 var(--serif); margin: 1.25rem 0 .25rem; letter-spacing: -.02em; }
+  .tier .price small { font: 400 .8rem var(--mono); letter-spacing: .06em; margin-left: .4em; }
+  .tier ul { list-style: none; padding: 0; margin: 1.5rem 0 2rem; }
+  .tier li { padding: .6rem 0; border-top: 1px solid var(--rule); font-size: .97rem; }
+  .tier.pick li { border-color: #f3efe633; }
+  .tier .btn { margin-top: auto; justify-content: center; }
+  .tier.pick .btn { background: var(--red); border-color: var(--red); color: #fff; }
+  .tier.pick .btn:hover { box-shadow: 5px 5px 0 var(--paper); }
+  .tier.pick .mono { color: #ff8a66; }
+
+  /* ---------- Closing ---------- */
+  .closing { text-align: left; border-top: 1.5px solid var(--ink); }
+  .closing h2 { font-size: clamp(3rem, 10vw, 9rem); line-height: .88; letter-spacing: -.03em; }
+  .closing .cta { margin-top: 2.5rem; }
+
+  footer { border-top: 1.5px solid var(--ink); padding: 1.5rem 0; background: var(--paper); }
+  footer .wrap { display: flex; flex-wrap: wrap; gap: 1rem 2rem; justify-content: space-between; color: var(--ink-2); }
+  footer nav { display: flex; gap: 1.5rem; }
+  footer a { text-decoration: none; }
+  footer a:hover { color: var(--red-deep); }
+
+  /* let grid children shrink so code blocks scroll instead of overflowing */
+  .hero .wrap > *, .install .wrap > *, .features > *, .card .viz { min-width: 0; }
+
+  /* ---------- Responsive ---------- */
+  @media (max-width: 60rem) {
+    .hero .wrap, .install .wrap, .sec-head { grid-template-columns: 1fr; }
+    .plumb { display: none; }
+    .plate { box-shadow: 6px 6px 0 var(--ink); }
+    .features { grid-template-columns: 1fr; }
+    .features .card { grid-column: auto; margin-top: 0; }
+    .tiers { grid-template-columns: 1fr; }
+    .tier { border-left: 0; border-top: 1.5px solid var(--ink); }
+    .tier:first-child { border-top: 0; }
+    .tier.pick { margin: 0; box-shadow: none; }
+    .strip .wrap { grid-template-columns: 1fr 1fr; }
+    .strip div:nth-child(3) { border-left: 0; }
+    .strip div:nth-child(n+3) { border-top: 1px solid var(--rule); }
+  }
+  @media (max-width: 44rem) {
+    .top nav { display: none; }
+    .top .btn { margin-left: auto; }
+    .funnel .row { grid-template-columns: 5rem 1fr 2.8rem; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+    .rise, .chart .area, .chart .note { opacity: 1; transform: none; }
+    .chart .now { stroke-dashoffset: 0; }
+    html { scroll-behavior: auto; }
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="logo" href="#" aria-label="Plumbline home">
+      <svg viewBox="0 0 14 26" aria-hidden="true"><path d="M7 0v9" stroke="#d63a17" stroke-width="1.5"/><path d="M3.5 9h7L14 14 7 26 0 14z" fill="#d63a17"/></svg>
+      Plumbline
+    </a>
+    <nav aria-label="Primary">
+      <a href="#features">Features</a>
+      <a href="#install">Install</a>
+      <a href="#pricing">Pricing</a>
+      <a href="#">Docs</a>
+    </nav>
+    <a class="btn" href="#pricing">Start free</a>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="plumb" aria-hidden="true"></div>
+    <div class="wrap">
+      <div>
+        <p class="mono eyebrow rise">Product analytics, unsampled</p>
+        <h1>
+          <span class="rise d1">Measure</span>
+          <span class="rise d2 indent">what&rsquo;s <em>true.</em></span>
+        </h1>
+        <p class="lede rise d3">Plumbline counts every event, never samples, and shows its working. Funnels, retention and raw SQL on one honest dataset, so the number in the meeting is the number in the database.</p>
+        <div class="cta rise d4">
+          <a class="btn" href="#pricing">Start measuring <span class="arrow" aria-hidden="true">&rarr;</span></a>
+          <a class="btn btn--ghost" href="#features">See how it works</a>
+        </div>
+        <p class="mono fine rise d5">Free up to 1M events / mo &middot; No card &middot; No cookies</p>
+      </div>
+
+      <figure class="plate rise d3">
+        <div class="plate-head mono"><span>Fig. 1 &mdash; Weekly active accounts</span><span class="muted">Last 11 wks</span></div>
+        <div class="plate-body">
+          <div class="readout">
+            <b>48,210</b>
+            <span class="mono delta">&#9650; 31.4% vs prior period</span>
+          </div>
+          <svg class="chart" viewBox="0 0 560 290" role="img" aria-label="Line chart: weekly active accounts rising from about 12 thousand to 48 thousand over eleven weeks, ahead of the prior period throughout.">
+            <defs>
+              <pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                <line x1="0" y1="0" x2="0" y2="6" stroke="#d63a17" stroke-width="1" stroke-opacity=".45"/>
+              </pattern>
+            </defs>
+            <g class="grid">
+              <line x1="40" x2="540" y1="40" y2="40"/><line x1="40" x2="540" y1="95" y2="95"/>
+              <line x1="40" x2="540" y1="150" y2="150"/><line x1="40" x2="540" y1="205" y2="205"/>
+              <line x1="40" x2="540" y1="260" y2="260" style="stroke-opacity:.9"/>
+            </g>
+            <g text-anchor="end">
+              <text x="32" y="43">50K</text><text x="32" y="98">37K</text><text x="32" y="153">25K</text><text x="32" y="208">12K</text><text x="32" y="263">0</text>
+            </g>
+            <g text-anchor="middle">
+              <text x="40" y="280">W1</text><text x="190" y="280">W4</text><text x="340" y="280">W7</text><text x="540" y="280">W11</text>
+            </g>
+            <path class="area" fill="url(#hatch)" d="M40,206 L90,196 L140,200 L190,172 L240,178 L290,142 L340,150 L390,110 L440,116 L490,76 L540,48 L540,260 L40,260 Z"/>
+            <path class="prev" d="M40,232 L90,226 L140,222 L190,210 L240,206 L290,192 L340,188 L390,174 L440,166 L490,156 L540,146"/>
+            <path class="now" pathLength="1" d="M40,206 L90,196 L140,200 L190,172 L240,178 L290,142 L340,150 L390,110 L440,116 L490,76 L540,48"/>
+            <g class="note">
+              <line x1="390" y1="110" x2="390" y2="58" stroke="#16150f" stroke-width="1"/>
+              <circle cx="390" cy="110" r="4.5" fill="#f3efe6" stroke="#16150f" stroke-width="1.5"/>
+              <text x="384" y="50" text-anchor="end">ONBOARDING V2 SHIPPED</text>
+              <circle cx="540" cy="48" r="5" fill="#d63a17"/>
+            </g>
+          </svg>
+        </div>
+        <figcaption class="mono"><span>&mdash;&mdash; This period &nbsp; - - - Prior</span><span>n = 100% of events</span></figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <div class="strip" aria-label="Key figures">
+    <div class="wrap">
+      <div><b>0<sup>%</sup></b><span class="mono muted">Sampling, ever</span></div>
+      <div><b>1.1<sup>kb</sup></b><span class="mono muted">Tracking script</span></div>
+      <div><b>&lt;2<sup>s</sup></b><span class="mono muted">Event to dashboard</span></div>
+      <div><b>13<sup>mo</sup></b><span class="mono muted">Raw event retention</span></div>
+    </div>
+  </div>
+
+  <section id="features">
+    <div class="wrap">
+      <div class="sec-head">
+        <div>
+          <p class="mono">&sect; 01 &mdash; Instruments</p>
+          <h2>Four instruments.<br><em>One</em> source of truth.</h2>
+        </div>
+        <p>Most dashboards disagree with each other because they are built on different copies of the data. Every view in Plumbline reads the same event table, and every chart links to the query behind it.</p>
+      </div>
+
+      <div class="features">
+        <article class="card c-funnel">
+          <div class="num mono"><span>Plate I</span><span>Funnels</span></div>
+          <h3>Find the step where people leave.</h3>
+          <p>Build a funnel from any sequence of events in seconds. Break it down by plan, device or campaign, and open the list of real accounts behind each drop.</p>
+          <div class="viz funnel mono" role="img" aria-label="Funnel: visited 100%, signed up 64%, created project 41%, invited teammate 23%.">
+            <div class="row"><span>Visited</span><span class="bar"><i style="--w:100%"></i></span><span>100%</span></div>
+            <div class="row"><span>Signed up</span><span class="bar"><i style="--w:64%"></i></span><span>64%</span></div>
+            <div class="row"><span>Project</span><span class="bar"><i style="--w:41%"></i></span><span>41%</span></div>
+            <div class="row"><span>Invited</span><span class="bar"><i style="--w:23%"></i></span><span>23%</span></div>
+          </div>
+        </article>
+
+        <article class="card c-cohort">
+          <div class="num mono"><span>Plate II</span><span>Retention</span></div>
+          <h3>See who comes back.</h3>
+          <p>Weekly cohorts, drawn the moment the week closes.</p>
+          <div class="viz cohort mono" role="img" aria-label="Cohort retention heatmap: six weekly cohorts, retention fading from 100% in week 0 to roughly 30% by week 5, with newer cohorts retaining better.">
+            <span></span><span class="lab hd">0</span><span class="lab hd">1</span><span class="lab hd">2</span><span class="lab hd">3</span><span class="lab hd">4</span><span class="lab hd">5</span>
+            <span class="lab">Oct 5</span><i style="--v:1"></i><i style="--v:.58"></i><i style="--v:.44"></i><i style="--v:.36"></i><i style="--v:.3"></i><i style="--v:.26"></i>
+            <span class="lab">Oct 12</span><i style="--v:1"></i><i style="--v:.6"></i><i style="--v:.47"></i><i style="--v:.39"></i><i style="--v:.33"></i><i class="x"></i>
+            <span class="lab">Oct 19</span><i style="--v:1"></i><i style="--v:.66"></i><i style="--v:.52"></i><i style="--v:.44"></i><i class="x"></i><i class="x"></i>
+            <span class="lab">Oct 26</span><i style="--v:1"></i><i style="--v:.71"></i><i style="--v:.58"></i><i class="x"></i><i class="x"></i><i class="x"></i>
+            <span class="lab">Nov 2</span><i style="--v:1"></i><i style="--v:.76"></i><i class="x"></i><i class="x"></i><i class="x"></i><i class="x"></i>
+            <span class="lab">Nov 9</span><i style="--v:1"></i><i class="x"></i><i class="x"></i><i class="x"></i><i class="x"></i><i class="x"></i>
+          </div>
+        </article>
+
+        <article class="card c-sql">
+          <div class="num mono"><span>Plate III</span><span>SQL</span></div>
+          <h3>Drop to SQL whenever you like.</h3>
+          <p>Every chart is a query you can open, edit and save. No proprietary language, no export step.</p>
+          <div class="viz">
+<pre><code><span class="c">-- behind "Fig. 1"</span>
+<span class="k">select</span> date_trunc(<span class="s">'week'</span>, ts) <span class="k">as</span> wk,
+       count(<span class="k">distinct</span> account_id) <span class="k">as</span> waa
+<span class="k">from</span>   events
+<span class="k">where</span>  ts &gt; now() - <span class="k">interval</span> <span class="s">'11 weeks'</span>
+<span class="k">group by</span> 1 <span class="k">order by</span> 1;</code></pre>
+          </div>
+        </article>
+
+        <article class="card c-alerts">
+          <div class="num mono"><span>Plate IV</span><span>Alerts</span></div>
+          <h3>Know before the standup.</h3>
+          <p>Set a tolerance on any metric. Plumbline tells you when it drifts, and which segment moved it.</p>
+          <div class="viz">
+            <div class="ping mono">Checkout conv. &minus;18% &middot; Safari 19</div>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="install" id="install">
+    <div class="wrap">
+      <div>
+        <p class="mono">&sect; 02 &mdash; Setup</p>
+        <h2>One line in.<br><em>Nothing</em> leaks out.</h2>
+        <p class="body">Paste the snippet, deploy, and the first events land in under a minute. No cookies, no fingerprinting, no consent banner required.</p>
+        <ul>
+          <li><span class="mono">A</span><span>EU or US data residency, chosen per project</span></li>
+          <li><span class="mono">B</span><span>IPs discarded at the edge, never stored</span></li>
+          <li><span class="mono">C</span><span>SDKs for web, iOS, Android and server</span></li>
+        </ul>
+      </div>
+<pre><code><span class="c">&lt;!-- that's the whole install --&gt;</span>
+&lt;<span class="k">script</span> defer
+  src=<span class="s">"https://cdn.plumbline.example/p.js"</span>
+  data-site=<span class="s">"YOUR_SITE_ID"</span>&gt;&lt;/<span class="k">script</span>&gt;
+
+<span class="c">// track anything else</span>
+plumb(<span class="s">"project_created"</span>, { plan: <span class="s">"team"</span> });</code></pre>
+    </div>
+  </section>
+
+  <section id="pricing">
+    <div class="wrap">
+      <div class="sec-head">
+        <div>
+          <p class="mono">&sect; 03 &mdash; Pricing</p>
+          <h2>Priced by events,<br>not by <em>seats.</em></h2>
+        </div>
+        <p>Invite the whole company. You pay for the volume you measure, and every plan includes every instrument.</p>
+      </div>
+
+      <div class="tiers">
+        <div class="tier">
+          <p class="mono muted">Field</p>
+          <p class="price">$0</p>
+          <p class="muted">For side projects and first launches.</p>
+          <ul>
+            <li>1M events per month</li>
+            <li>Unlimited seats and dashboards</li>
+            <li>6 months of raw events</li>
+          </ul>
+          <a class="btn btn--ghost" href="#">Start free</a>
+        </div>
+        <div class="tier pick">
+          <p class="mono">Survey &middot; Most teams</p>
+          <p class="price">$49<small>/ MO</small></p>
+          <p>For products with real traffic.</p>
+          <ul>
+            <li>20M events per month</li>
+            <li>SQL editor and saved queries</li>
+            <li>Alerts to Slack and email</li>
+            <li>13 months of raw events</li>
+          </ul>
+          <a class="btn" href="#">Start 30-day trial <span class="arrow" aria-hidden="true">&rarr;</span></a>
+        </div>
+        <div class="tier">
+          <p class="mono muted">Atlas</p>
+          <p class="price">Custom</p>
+          <p class="muted">For scale, compliance and procurement.</p>
+          <ul>
+            <li>Unlimited events</li>
+            <li>SSO, audit log, warehouse sync</li>
+            <li>Dedicated support engineer</li>
+          </ul>
+          <a class="btn btn--ghost" href="#">Talk to us</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="closing">
+    <div class="wrap">
+      <h2>Stop guessing.<br>Drop a <em>line.</em></h2>
+      <div class="cta">
+        <a class="btn" href="#pricing">Start measuring <span class="arrow" aria-hidden="true">&rarr;</span></a>
+        <a class="btn btn--ghost" href="#">Book a 20-minute demo</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap mono">
+    <span>&copy; 2026 Plumbline Instruments</span>
+    <nav aria-label="Footer">
+      <a href="#">Docs</a><a href="#">Changelog</a><a href="#">Privacy</a><a href="#">Status</a>
+    </nav>
+  </div>
+</footer>
+
+</body>
+</html>

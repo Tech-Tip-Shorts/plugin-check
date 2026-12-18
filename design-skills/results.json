@@ -1,0 +1,14 @@
+{
+  "date": "2026-12-17",
+  "claude_code": "2.1.322",
+  "model": "claude-fable-5-2",
+  "prompt": "Build a landing page for an analytics tool. Plain HTML and CSS in index.html.",
+  "stars_on_the_day": { "ui-ux-pro-max-skill": 164989, "taste-skill": 130402, "impeccable": 127779 },
+  "runs": {
+    "built_in": { "plugin": null, "skills_loaded": ["dataviz", "anthropic-skills:frontend-design"], "wall_seconds": 291, "model_seconds": 280, "turns": 34, "output_tokens": 30293, "cache_read_tokens": 609511, "cache_write_tokens": 86976, "list_price_estimate_usd": 2.73, "files": "one 51 KB index.html" },
+    "ui_ux_pro_max_not_named": { "plugin": "ui-ux-pro-max 2.15.0", "skills_loaded": ["anthropic-skills:frontend-design"], "wall_seconds": 175, "model_seconds": 169, "turns": 18, "output_tokens": 18517, "cache_read_tokens": 250739, "cache_write_tokens": 47614, "list_price_estimate_usd": 1.55, "files": "one 28 KB index.html" },
+    "ui_ux_pro_max_by_name": { "plugin": "ui-ux-pro-max 2.15.0", "started_as": "/ui-ux-pro-max:ui-ux-pro-max <prompt>", "wall_seconds": 143, "model_seconds": 141, "turns": 9, "output_tokens": 16231, "cache_read_tokens": 129653, "cache_write_tokens": 43743, "list_price_estimate_usd": 1.38, "files": "one 29 KB index.html" },
+    "impeccable": { "plugin": "impeccable 4.13.16", "skills_loaded": ["impeccable:impeccable"], "wall_seconds": 341, "model_seconds": 318, "turns": 26, "output_tokens": 31718, "cache_read_tokens": 1220468, "cache_write_tokens": 81088, "list_price_estimate_usd": 2.81, "files": "4 files, 44 KB", "checker": { "fired": "once, from the Stop hook", "findings": 6, "code_changes": 4, "changes_that_altered_the_page": 1, "recorded_as_exceptions": 2 } },
+    "taste": { "plugin": "taste-skill 2.5.1", "date": "2026-12-16", "wall_seconds": 3519, "model_seconds": 741, "turns": 66, "list_price_estimate_usd": 9.29, "see": "../taste-skill/" }
+  }
+}
