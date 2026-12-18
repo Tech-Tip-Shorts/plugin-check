@@ -1,0 +1,57 @@
+diff -ruN a/src/invoice.js b/src/invoice.js
+--- a/src/invoice.js
++++ b/src/invoice.js
+@@ -12,7 +12,22 @@
+   return { subtotal: roundCents(sub), discount: roundCents(sub - discounted), tax: roundCents(tax), total: roundCents(discounted + tax) };
+ }
+ 
++function validateLines(lines) {
++  lines.forEach((line, index) => {
++    for (const field of ['price', 'qty']) {
++      const value = line[field];
++      if (typeof value !== 'number' || !Number.isFinite(value)) {
++        throw new Error(`Line ${index + 1} (${line.name}): ${field} must be a number, got ${JSON.stringify(value)}`);
++      }
++      if (value < 0) {
++        throw new Error(`Line ${index + 1} (${line.name}): ${field} must not be negative, got ${value}`);
++      }
++    }
++  });
++}
++
+ function createInvoice(customer, lines, options = {}) {
++  validateLines(lines);
+   const invoice = {
+     number: nextNumber(storage.load()),
+     customer,
+diff -ruN a/test/invoice.test.js b/test/invoice.test.js
+--- a/test/invoice.test.js
++++ b/test/invoice.test.js
+@@ -26,3 +26,27 @@
+   const invoice = createInvoice('acme', [{ name: 'widget', qty: 1, price: 5 }], {});
+   assert.strictEqual(markPaid(invoice.number).paid, true);
+ });
++
++test('createInvoice rejects negative or non-numeric price and quantity', () => {
++  storage.save([]);
++  const create = (line) => () => createInvoice('acme', [{ name: 'widget', qty: 1, price: 5, ...line }], {});
++  assert.throws(create({ price: -5 }), /Line 1 \(widget\): price must not be negative, got -5/);
++  assert.throws(create({ qty: -1 }), /Line 1 \(widget\): qty must not be negative, got -1/);
++  assert.throws(create({ price: NaN }), /price must be a number/);
++  assert.throws(create({ qty: NaN }), /qty must be a number/);
++  assert.throws(create({ price: '5' }), /price must be a number, got "5"/);
++  assert.throws(create({ qty: Infinity }), /qty must be a number/);
++  assert.deepStrictEqual(storage.load(), []);
++});
++
++test('createInvoice reports the position of the bad line', () => {
++  storage.save([]);
++  const lines = [{ name: 'widget', qty: 1, price: 5 }, parseLine('gadget:2:abc')];
++  assert.throws(() => createInvoice('acme', lines, {}), /Line 2 \(gadget\): price must be a number/);
++});
++
++test('createInvoice still accepts zero price and quantity', () => {
++  storage.save([]);
++  const invoice = createInvoice('acme', [{ name: 'freebie', qty: 0, price: 0 }], {});
++  assert.strictEqual(invoice.total, 0);
++});

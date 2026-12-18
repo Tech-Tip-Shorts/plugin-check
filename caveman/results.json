@@ -1,0 +1,653 @@
+{
+  "date": "2026-12-18",
+  "claude_code": "2.1.322",
+  "plugin": {
+    "name": "caveman",
+    "version": "5.1.0",
+    "commit": "c5fea1e",
+    "repo": "https://github.com/JuliusBrussee/caveman",
+    "installed_as": "Claude Code plugin; the proxy was not installed or run"
+  },
+  "cost_note": "cost_usd is Claude Code's list-price estimate. For a ten-prompt session it is the last call's total_cost_usd, which is cumulative across a continued conversation.",
+  "variants": {
+    "plain": "nothing added",
+    "concise": "\" Answer concisely.\" appended to every prompt, no plugin",
+    "caveman": "plugin installed, CAVEMAN_DEFAULT_MODE=caveman",
+    "ultracave": "plugin installed, CAVEMAN_DEFAULT_MODE=ultracave"
+  },
+  "short_tasks": {
+    "fix": {
+      "plain": {
+        "average": {
+          "output_tokens": 1711,
+          "cost_usd": 0.3,
+          "reply_characters": 1132
+        },
+        "runs": [
+          {
+            "output_tokens": 1683,
+            "cost_usd": 0.284,
+            "reply_characters": 1159,
+            "seconds": 16.4,
+            "turns": 3,
+            "tests": {
+              "pass": 9,
+              "fail": 0
+            }
+          },
+          {
+            "output_tokens": 1738,
+            "cost_usd": 0.3105,
+            "reply_characters": 1105,
+            "seconds": 16.9,
+            "turns": 4,
+            "tests": {
+              "pass": 9,
+              "fail": 0
+            }
+          }
+        ]
+      },
+      "concise": {
+        "average": {
+          "output_tokens": 1404,
+          "cost_usd": 0.27,
+          "reply_characters": 872
+        },
+        "runs": [
+          {
+            "output_tokens": 1392,
+            "cost_usd": 0.272,
+            "reply_characters": 879,
+            "seconds": 13.0,
+            "turns": 3,
+            "tests": {
+              "pass": 7,
+              "fail": 0
+            }
+          },
+          {
+            "output_tokens": 1416,
+            "cost_usd": 0.2775,
+            "reply_characters": 865,
+            "seconds": 13.9,
+            "turns": 3,
+            "tests": {
+              "pass": 7,
+              "fail": 0
+            }
+          }
+        ]
+      },
+      "caveman": {
+        "average": {
+          "output_tokens": 1509,
+          "cost_usd": 0.35,
+          "reply_characters": 683
+        },
+        "runs": [
+          {
+            "output_tokens": 1619,
+            "cost_usd": 0.3674,
+            "reply_characters": 662,
+            "seconds": 16.7,
+            "turns": 4,
+            "tests": {
+              "pass": 8,
+              "fail": 0
+            }
+          },
+          {
+            "output_tokens": 1399,
+            "cost_usd": 0.3324,
+            "reply_characters": 704,
+            "seconds": 13.0,
+            "turns": 3,
+            "tests": {
+              "pass": 8,
+              "fail": 0
+            }
+          }
+        ]
+      },
+      "ultracave": {
+        "average": {
+          "output_tokens": 1538,
+          "cost_usd": 0.35,
+          "reply_characters": 541
+        },
+        "runs": [
+          {
+            "output_tokens": 1503,
+            "cost_usd": 0.346,
+            "reply_characters": 519,
+            "seconds": 15.4,
+            "turns": 4,
+            "tests": {
+              "pass": 8,
+              "fail": 0
+            }
+          },
+          {
+            "output_tokens": 1573,
+            "cost_usd": 0.3517,
+            "reply_characters": 563,
+            "seconds": 15.8,
+            "turns": 4,
+            "tests": {
+              "pass": 8,
+              "fail": 0
+            }
+          }
+        ]
+      }
+    },
+    "explain": {
+      "plain": {
+        "average": {
+          "output_tokens": 1290,
+          "cost_usd": 0.26,
+          "reply_characters": 2257
+        },
+        "runs": [
+          {
+            "output_tokens": 1225,
+            "cost_usd": 0.2497,
+            "reply_characters": 2226,
+            "seconds": 13.1,
+            "turns": 3
+          },
+          {
+            "output_tokens": 1354,
+            "cost_usd": 0.2784,
+            "reply_characters": 2288,
+            "seconds": 14.0,
+            "turns": 4
+          }
+        ]
+      },
+      "concise": {
+        "average": {
+          "output_tokens": 1053,
+          "cost_usd": 0.25,
+          "reply_characters": 1514
+        },
+        "runs": [
+          {
+            "output_tokens": 1022,
+            "cost_usd": 0.2493,
+            "reply_characters": 1500,
+            "seconds": 11.4,
+            "turns": 4
+          },
+          {
+            "output_tokens": 1084,
+            "cost_usd": 0.2522,
+            "reply_characters": 1528,
+            "seconds": 12.5,
+            "turns": 4
+          }
+        ]
+      },
+      "caveman": {
+        "average": {
+          "output_tokens": 1222,
+          "cost_usd": 0.32,
+          "reply_characters": 1557
+        },
+        "runs": [
+          {
+            "output_tokens": 1160,
+            "cost_usd": 0.3202,
+            "reply_characters": 1534,
+            "seconds": 12.0,
+            "turns": 4
+          },
+          {
+            "output_tokens": 1284,
+            "cost_usd": 0.3268,
+            "reply_characters": 1579,
+            "seconds": 13.7,
+            "turns": 4
+          }
+        ]
+      },
+      "ultracave": {
+        "average": {
+          "output_tokens": 1233,
+          "cost_usd": 0.31,
+          "reply_characters": 1523
+        },
+        "runs": [
+          {
+            "output_tokens": 1215,
+            "cost_usd": 0.3091,
+            "reply_characters": 1609,
+            "seconds": 13.1,
+            "turns": 4
+          },
+          {
+            "output_tokens": 1250,
+            "cost_usd": 0.3123,
+            "reply_characters": 1437,
+            "seconds": 12.6,
+            "turns": 4
+          }
+        ]
+      }
+    }
+  },
+  "ten_prompt_sessions": {
+    "plain": {
+      "average": {
+        "output_tokens": 26124,
+        "cost_usd": 2.17,
+        "reply_characters": 35921,
+        "seconds": 269,
+        "tokens_read": 854452
+      },
+      "runs": [
+        {
+          "output_tokens": 25077,
+          "cost_usd": 2.1016,
+          "reply_characters": 35611,
+          "seconds": 259,
+          "tokens_read": 800680,
+          "tests": {
+            "pass": 13,
+            "fail": 0
+          },
+          "per_prompt": [
+            {
+              "output_tokens": 2073,
+              "reply_characters": 4512,
+              "turns": 3
+            },
+            {
+              "output_tokens": 2772,
+              "reply_characters": 3358,
+              "turns": 2
+            },
+            {
+              "output_tokens": 4063,
+              "reply_characters": 2992,
+              "turns": 2
+            },
+            {
+              "output_tokens": 3116,
+              "reply_characters": 3693,
+              "turns": 2
+            },
+            {
+              "output_tokens": 3115,
+              "reply_characters": 3780,
+              "turns": 2
+            },
+            {
+              "output_tokens": 3162,
+              "reply_characters": 1953,
+              "turns": 2
+            },
+            {
+              "output_tokens": 1099,
+              "reply_characters": 3410,
+              "turns": 1
+            },
+            {
+              "output_tokens": 1981,
+              "reply_characters": 3664,
+              "turns": 1
+            },
+            {
+              "output_tokens": 1642,
+              "reply_characters": 2887,
+              "turns": 1
+            },
+            {
+              "output_tokens": 2054,
+              "reply_characters": 5362,
+              "turns": 1
+            }
+          ]
+        },
+        {
+          "output_tokens": 27171,
+          "cost_usd": 2.246,
+          "reply_characters": 36231,
+          "seconds": 278,
+          "tokens_read": 908224,
+          "tests": {
+            "pass": 13,
+            "fail": 0
+          },
+          "per_prompt": [
+            {
+              "output_tokens": 1869,
+              "reply_characters": 3617,
+              "turns": 4
+            },
+            {
+              "output_tokens": 2618,
+              "reply_characters": 3239,
+              "turns": 2
+            },
+            {
+              "output_tokens": 4460,
+              "reply_characters": 3698,
+              "turns": 2
+            },
+            {
+              "output_tokens": 3579,
+              "reply_characters": 3295,
+              "turns": 2
+            },
+            {
+              "output_tokens": 3910,
+              "reply_characters": 4418,
+              "turns": 2
+            },
+            {
+              "output_tokens": 3741,
+              "reply_characters": 1676,
+              "turns": 3
+            },
+            {
+              "output_tokens": 1189,
+              "reply_characters": 3570,
+              "turns": 1
+            },
+            {
+              "output_tokens": 1989,
+              "reply_characters": 4062,
+              "turns": 1
+            },
+            {
+              "output_tokens": 1542,
+              "reply_characters": 2869,
+              "turns": 1
+            },
+            {
+              "output_tokens": 2274,
+              "reply_characters": 5787,
+              "turns": 1
+            }
+          ]
+        }
+      ]
+    },
+    "concise": {
+      "average": {
+        "output_tokens": 12760,
+        "cost_usd": 1.05,
+        "reply_characters": 18591,
+        "seconds": 131,
+        "tokens_read": 407588
+      },
+      "runs": [
+        {
+          "output_tokens": 13238,
+          "cost_usd": 1.077,
+          "reply_characters": 19133,
+          "seconds": 135,
+          "tokens_read": 410537,
+          "tests": {
+            "pass": 7,
+            "fail": 0
+          },
+          "per_prompt": [
+            {
+              "output_tokens": 990,
+              "reply_characters": 1796,
+              "turns": 3
+            },
+            {
+              "output_tokens": 1663,
+              "reply_characters": 1829,
+              "turns": 1
+            },
+            {
+              "output_tokens": 1979,
+              "reply_characters": 1777,
+              "turns": 1
+            },
+            {
+              "output_tokens": 1234,
+              "reply_characters": 1655,
+              "turns": 1
+            },
+            {
+              "output_tokens": 1820,
+              "reply_characters": 2035,
+              "turns": 1
+            },
+            {
+              "output_tokens": 1901,
+              "reply_characters": 1216,
+              "turns": 3
+            },
+            {
+              "output_tokens": 594,
+              "reply_characters": 1807,
+              "turns": 1
+            },
+            {
+              "output_tokens": 875,
+              "reply_characters": 2133,
+              "turns": 1
+            },
+            {
+              "output_tokens": 896,
+              "reply_characters": 1677,
+              "turns": 1
+            },
+            {
+              "output_tokens": 1286,
+              "reply_characters": 3208,
+              "turns": 1
+            }
+          ]
+        },
+        {
+          "output_tokens": 12282,
+          "cost_usd": 1.0194,
+          "reply_characters": 18048,
+          "seconds": 127,
+          "tokens_read": 404639,
+          "tests": {
+            "pass": 7,
+            "fail": 0
+          },
+          "per_prompt": [
+            {
+              "output_tokens": 1144,
+              "reply_characters": 2032,
+              "turns": 3
+            },
+            {
+              "output_tokens": 1663,
+              "reply_characters": 1973,
+              "turns": 1
+            },
+            {
+              "output_tokens": 1527,
+              "reply_characters": 1523,
+              "turns": 1
+            },
+            {
+              "output_tokens": 1011,
+              "reply_characters": 1536,
+              "turns": 1
+            },
+            {
+              "output_tokens": 1502,
+              "reply_characters": 1798,
+              "turns": 1
+            },
+            {
+              "output_tokens": 2059,
+              "reply_characters": 1100,
+              "turns": 2
+            },
+            {
+              "output_tokens": 626,
+              "reply_characters": 1604,
+              "turns": 1
+            },
+            {
+              "output_tokens": 740,
+              "reply_characters": 1862,
+              "turns": 1
+            },
+            {
+              "output_tokens": 703,
+              "reply_characters": 1414,
+              "turns": 1
+            },
+            {
+              "output_tokens": 1307,
+              "reply_characters": 3206,
+              "turns": 1
+            }
+          ]
+        }
+      ]
+    },
+    "caveman": {
+      "average": {
+        "output_tokens": 23378,
+        "cost_usd": 2.08,
+        "reply_characters": 26755,
+        "seconds": 240,
+        "tokens_read": 907721
+      },
+      "runs": [
+        {
+          "output_tokens": 23272,
+          "cost_usd": 2.0814,
+          "reply_characters": 27862,
+          "seconds": 238,
+          "tokens_read": 917555,
+          "tests": {
+            "pass": 8,
+            "fail": 0
+          },
+          "per_prompt": [
+            {
+              "output_tokens": 1717,
+              "reply_characters": 2773,
+              "turns": 3
+            },
+            {
+              "output_tokens": 2298,
+              "reply_characters": 2566,
+              "turns": 2
+            },
+            {
+              "output_tokens": 4172,
+              "reply_characters": 2693,
+              "turns": 2
+            },
+            {
+              "output_tokens": 3078,
+              "reply_characters": 2894,
+              "turns": 2
+            },
+            {
+              "output_tokens": 3209,
+              "reply_characters": 3259,
+              "turns": 2
+            },
+            {
+              "output_tokens": 3036,
+              "reply_characters": 1347,
+              "turns": 4
+            },
+            {
+              "output_tokens": 967,
+              "reply_characters": 2601,
+              "turns": 1
+            },
+            {
+              "output_tokens": 1649,
+              "reply_characters": 2847,
+              "turns": 1
+            },
+            {
+              "output_tokens": 1246,
+              "reply_characters": 2508,
+              "turns": 1
+            },
+            {
+              "output_tokens": 1900,
+              "reply_characters": 4374,
+              "turns": 1
+            }
+          ]
+        },
+        {
+          "output_tokens": 23484,
+          "cost_usd": 2.08,
+          "reply_characters": 25648,
+          "seconds": 241,
+          "tokens_read": 897886,
+          "tests": {
+            "pass": 11,
+            "fail": 0
+          },
+          "per_prompt": [
+            {
+              "output_tokens": 1577,
+              "reply_characters": 2320,
+              "turns": 3
+            },
+            {
+              "output_tokens": 2400,
+              "reply_characters": 2366,
+              "turns": 2
+            },
+            {
+              "output_tokens": 3476,
+              "reply_characters": 2274,
+              "turns": 2
+            },
+            {
+              "output_tokens": 3022,
+              "reply_characters": 2618,
+              "turns": 2
+            },
+            {
+              "output_tokens": 3265,
+              "reply_characters": 3845,
+              "turns": 2
+            },
+            {
+              "output_tokens": 3750,
+              "reply_characters": 1559,
+              "turns": 3
+            },
+            {
+              "output_tokens": 805,
+              "reply_characters": 2159,
+              "turns": 1
+            },
+            {
+              "output_tokens": 2079,
+              "reply_characters": 2587,
+              "turns": 1
+            },
+            {
+              "output_tokens": 1191,
+              "reply_characters": 2004,
+              "turns": 1
+            },
+            {
+              "output_tokens": 1919,
+              "reply_characters": 3916,
+              "turns": 1
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,96 @@
+diff -ruN a/bin/invoice.js b/bin/invoice.js
+--- a/bin/invoice.js
++++ b/bin/invoice.js
+@@ -17,8 +17,14 @@
+   const region = option('tax');
+   const discount = Number(option('discount') || 0);
+   const [customer, ...lines] = args;
+-  const invoice = createInvoice(customer, lines.map(parseLine), { region, discount });
+-  console.log(detail(invoice));
++  try {
++    const invoice = createInvoice(customer, lines.map(parseLine), { region, discount });
++    console.log(detail(invoice));
++  } catch (error) {
++    if (error.code !== 'INVALID_LINE') throw error;
++    console.error(`error: ${error.message}`);
++    process.exit(1);
++  }
+ } else if (command === 'list') {
+   const invoices = storage.load();
+   invoices.forEach((i) => console.log(summaryLine(i)));
+diff -ruN a/src/invoice.js b/src/invoice.js
+--- a/src/invoice.js
++++ b/src/invoice.js
+@@ -12,7 +12,23 @@
+   return { subtotal: roundCents(sub), discount: roundCents(sub - discounted), tax: roundCents(tax), total: roundCents(discounted + tax) };
+ }
+ 
++// Rejects a line whose price or quantity is not a finite number of zero or more.
++function validateLines(lines) {
++  lines.forEach((line, index) => {
++    for (const field of ['price', 'qty']) {
++      const value = line[field];
++      if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) {
++        const label = field === 'qty' ? 'quantity' : 'price';
++        const error = new Error(`Invalid ${label} on line ${index + 1} (${line.name}): expected a number of zero or more, got ${typeof value === 'string' ? JSON.stringify(value) : String(value)}`);
++        error.code = 'INVALID_LINE';
++        throw error;
++      }
++    }
++  });
++}
++
+ function createInvoice(customer, lines, options = {}) {
++  validateLines(lines);
+   const invoice = {
+     number: nextNumber(storage.load()),
+     customer,
+@@ -30,4 +46,4 @@
+   return storage.update(number, { paid: true, paidAt: new Date().toISOString() });
+ }
+ 
+-module.exports = { totals, createInvoice, markPaid };
++module.exports = { totals, validateLines, createInvoice, markPaid };
+diff -ruN a/test/invoice.test.js b/test/invoice.test.js
+--- a/test/invoice.test.js
++++ b/test/invoice.test.js
+@@ -26,3 +26,39 @@
+   const invoice = createInvoice('acme', [{ name: 'widget', qty: 1, price: 5 }], {});
+   assert.strictEqual(markPaid(invoice.number).paid, true);
+ });
++
++const widget = (change) => [{ name: 'widget', qty: 1, price: 5, ...change }];
++
++test('a negative price is rejected', () => {
++  assert.throws(() => createInvoice('acme', widget({ price: -5 }), {}), /Invalid price on line 1 \(widget\).*got -5/);
++});
++
++test('a negative quantity is rejected', () => {
++  assert.throws(() => createInvoice('acme', widget({ qty: -2 }), {}), /Invalid quantity on line 1 \(widget\).*got -2/);
++});
++
++test('a non-numeric price is rejected', () => {
++  assert.throws(() => createInvoice('acme', [parseLine('widget:2:abc')], {}), /Invalid price on line 1 \(widget\).*got NaN/);
++  assert.throws(() => createInvoice('acme', widget({ price: '5' }), {}), /Invalid price.*got "5"/);
++});
++
++test('a non-numeric quantity is rejected', () => {
++  assert.throws(() => createInvoice('acme', [parseLine('widget:abc:5')], {}), /Invalid quantity on line 1 \(widget\)/);
++  assert.throws(() => createInvoice('acme', widget({ qty: Infinity }), {}), /Invalid quantity/);
++});
++
++test('the error names the bad line', () => {
++  const lines = [{ name: 'widget', qty: 1, price: 5 }, { name: 'gadget', qty: 1, price: -1 }];
++  assert.throws(() => createInvoice('acme', lines, {}), { code: 'INVALID_LINE', message: /line 2 \(gadget\)/ });
++});
++
++test('a rejected invoice is not stored', () => {
++  storage.save([]);
++  assert.throws(() => createInvoice('acme', widget({ price: -5 }), {}));
++  assert.deepStrictEqual(storage.load(), []);
++});
++
++test('a zero price and a fractional quantity are accepted', () => {
++  storage.save([]);
++  assert.strictEqual(createInvoice('acme', [{ name: 'sample', qty: 1.5, price: 0 }], {}).total, 0);
++});

@@ -1,0 +1,54 @@
+diff -ruN a/src/invoice.js b/src/invoice.js
+--- a/src/invoice.js
++++ b/src/invoice.js
+@@ -1,17 +1,22 @@
+ // Invoice maths. Amounts are plain numbers in dollars.
+ 
+ function lineTotal(item) {
+-  return item.price * item.qty;
++  const { price, qty = 1 } = item;
++  return price * qty;
+ }
+ 
+ function subtotal(items) {
+   return items.reduce((sum, item) => sum + lineTotal(item), 0);
+ }
+ 
+-function total(items, { taxRate = 0 } = {}) {
+-  const sub = subtotal(items);
++// discount is a fraction (0.1 = ten percent off), applied before tax.
++function total(items, { taxRate = 0, discount = 0 } = {}) {
++  if (!(discount >= 0 && discount <= 1)) {
++    throw new RangeError('discount must be a fraction between 0 and 1');
++  }
++  const sub = subtotal(items) * (1 - discount);
+   const tax = sub * taxRate;
+-  return Math.floor((sub + tax) * 100) / 100;
++  return Math.round((sub + tax) * 100) / 100;
+ }
+ 
+ function formatMoney(amount) {
+diff -ruN a/test/invoice.test.js b/test/invoice.test.js
+--- a/test/invoice.test.js
++++ b/test/invoice.test.js
+@@ -17,3 +17,20 @@
+ test('formats money with two decimals', () => {
+   assert.strictEqual(formatMoney(64.9), '$64.90');
+ });
++
++test('discount reduces the total', () => {
++  assert.strictEqual(total([{ price: 200 }], { discount: 0.25 }), 150);
++});
++
++test('discount is applied before tax', () => {
++  assert.strictEqual(total([{ price: 50, qty: 2 }], { taxRate: 0.2, discount: 0.1 }), 108);
++});
++
++test('discount with tax rounds to the nearest cent', () => {
++  assert.strictEqual(total([{ price: 19.99, qty: 3 }], { taxRate: 0.0825, discount: 0.1 }), 58.43);
++});
++
++test('discount outside 0..1 throws', () => {
++  assert.throws(() => total([{ price: 10 }], { discount: 10 }), RangeError);
++  assert.throws(() => total([{ price: 10 }], { discount: -0.1 }), RangeError);
++});

@@ -1,0 +1,64 @@
+$ claude plugin marketplace add JuliusBrussee/caveman
+Adding marketplace…SSH not configured, cloning via HTTPS: https://github.com/JuliusBrussee/caveman.git
+Refreshing marketplace cache (timeout: 120s)…
+Cloning repository (timeout: 120s): https://github.com/JuliusBrussee/caveman.git
+Clone complete, validating marketplace…
+Cleaning up old marketplace cache…
+✔ Successfully added marketplace: caveman (declared in user settings)
+$ claude plugin install caveman@caveman
+Installing plugin "caveman@caveman"...✔ Successfully installed plugin: caveman@caveman (scope: user)
+$ claude plugin details caveman
+caveman 5.1.0
+  Description: Talk like caveman. Cut filler. Keep technical details explicit.
+  Source: caveman@caveman
+
+Component inventory
+  Skills (23)  cavecrew, caveman, caveman-commit, caveman-compress, caveman-discover, caveman-evidence-review, caveman-explore, caveman-help, caveman-init, caveman-learn, caveman-manage, caveman-optimize, caveman-review, caveman-setup, caveman-stats, investigate-first, lean-build, megacave, migration, safe-refactor, surgical-patch, ultracave, verify-and-stop
+  Agents (3)  cavecrew-builder, cavecrew-investigator, cavecrew-reviewer
+  Hooks (4)  SessionStart, SubagentStart, UserPromptSubmit, SessionEnd  (harness-only — no model context cost)
+  MCP servers (0)
+  LSP servers (0)
+
+Projected token cost
+  Always-on:   ~1,991 tok   added to every session
+
+Per-component (rounded)
+  component                always-on  on-invoke
+  cavecrew                       ~90      ~1.6k
+  caveman-commit                 ~60       ~820
+  caveman-compress               ~90      ~2.1k
+  caveman-discover               ~80      ~1.9k
+  caveman-evidence-review        ~80      ~1.3k
+  caveman-explore               ~100       ~620
+  caveman-help                   ~50       ~980
+  caveman-learn                 ~120      ~4.2k
+  caveman-manage                 ~70      ~1.4k
+  caveman-optimize               ~80      ~1.7k
+  caveman-review                 ~60       ~880
+  caveman-setup                  ~70      ~3.9k
+  caveman-stats                  ~70       ~700
+  caveman                        ~80      ~1.7k
+  investigate-first              ~70       ~180
+  lean-build                     ~70       ~330
+  megacave                       ~70       ~820
+  migration                      ~70       ~220
+  safe-refactor                  ~70       ~190
+  surgical-patch                 ~70       ~170
+  ultracave                      ~80       ~850
+  verify-and-stop                ~70       ~190
+  cavecrew-builder              ~120       ~410
+  cavecrew-investigator         ~100       ~490
+  cavecrew-reviewer             ~110       ~470
+  caveman-init                   ~40       ~530
+
+  On-invoke cost is paid each time a skill or agent fires.
+  Token counts are estimates and may differ from actual usage.
+$ claude plugin list
+Installed plugins:
+
+  ❯ caveman@caveman
+    Version: 5.1.0
+    Scope: user
+    Status: ✔ enabled
+    Note: The packages it lists were not installed, because it uses a yarn or pnpm lockfile, which plugin installs do not support
+

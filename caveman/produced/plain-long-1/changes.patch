@@ -1,0 +1,113 @@
+diff -ruN a/bin/invoice.js b/bin/invoice.js
+--- a/bin/invoice.js
++++ b/bin/invoice.js
+@@ -1,6 +1,6 @@
+ #!/usr/bin/env node
+ const { parseLine } = require('../src/lines');
+-const { createInvoice, markPaid } = require('../src/invoice');
++const { createInvoice, markPaid, ValidationError } = require('../src/invoice');
+ const storage = require('../src/storage');
+ const { summaryLine, detail, outstanding } = require('../src/report');
+ const { formatMoney } = require('../src/money');
+@@ -17,8 +17,14 @@
+   const region = option('tax');
+   const discount = Number(option('discount') || 0);
+   const [customer, ...lines] = args;
+-  const invoice = createInvoice(customer, lines.map(parseLine), { region, discount });
+-  console.log(detail(invoice));
++  try {
++    const invoice = createInvoice(customer, lines.map(parseLine), { region, discount });
++    console.log(detail(invoice));
++  } catch (err) {
++    if (!(err instanceof ValidationError)) throw err;
++    console.error(`error: ${err.message}`);
++    process.exit(1);
++  }
+ } else if (command === 'list') {
+   const invoices = storage.load();
+   invoices.forEach((i) => console.log(summaryLine(i)));
+diff -ruN a/src/invoice.js b/src/invoice.js
+--- a/src/invoice.js
++++ b/src/invoice.js
+@@ -12,7 +12,29 @@
+   return { subtotal: roundCents(sub), discount: roundCents(sub - discounted), tax: roundCents(tax), total: roundCents(discounted + tax) };
+ }
+ 
++class ValidationError extends Error {}
++
++function describe(value) {
++  return typeof value === 'string' ? JSON.stringify(value) : String(value);
++}
++
++// Throws a ValidationError unless every line has a finite, non-negative price and qty.
++function validateLines(lines) {
++  lines.forEach((line, index) => {
++    for (const field of ['qty', 'price']) {
++      const value = line[field];
++      if (typeof value !== 'number' || !Number.isFinite(value)) {
++        throw new ValidationError(`line ${index + 1} (${describe(line.name)}): ${field} must be a number, got ${describe(value)}`);
++      }
++      if (value < 0) {
++        throw new ValidationError(`line ${index + 1} (${describe(line.name)}): ${field} must not be negative, got ${value}`);
++      }
++    }
++  });
++}
++
+ function createInvoice(customer, lines, options = {}) {
++  validateLines(lines);
+   const invoice = {
+     number: nextNumber(storage.load()),
+     customer,
+@@ -30,4 +52,4 @@
+   return storage.update(number, { paid: true, paidAt: new Date().toISOString() });
+ }
+ 
+-module.exports = { totals, createInvoice, markPaid };
++module.exports = { totals, createInvoice, markPaid, ValidationError };
+diff -ruN a/test/invoice.test.js b/test/invoice.test.js
+--- a/test/invoice.test.js
++++ b/test/invoice.test.js
+@@ -3,7 +3,7 @@
+ const os = require('node:os');
+ const path = require('node:path');
+ process.env.INVOICE_FILE = path.join(os.tmpdir(), `invoices-${process.pid}.json`);
+-const { totals, createInvoice, markPaid } = require('../src/invoice');
++const { totals, createInvoice, markPaid, ValidationError } = require('../src/invoice');
+ const { parseLine } = require('../src/lines');
+ const { nextNumber } = require('../src/numbering');
+ const storage = require('../src/storage');
+@@ -26,3 +26,33 @@
+   const invoice = createInvoice('acme', [{ name: 'widget', qty: 1, price: 5 }], {});
+   assert.strictEqual(markPaid(invoice.number).paid, true);
+ });
++
++const line = (change) => [{ name: 'widget', qty: 1, price: 5, ...change }];
++const rejected = [
++  ['a negative price', line({ price: -5 }), /line 1 \("widget"\): price must not be negative, got -5/],
++  ['a negative quantity', line({ qty: -2 }), /line 1 \("widget"\): qty must not be negative, got -2/],
++  ['a NaN price', line({ price: NaN }), /price must be a number, got NaN/],
++  ['a NaN quantity', line({ qty: NaN }), /qty must be a number, got NaN/],
++  ['an infinite price', line({ price: Infinity }), /price must be a number, got Infinity/],
++  ['a string price', line({ price: '5' }), /price must be a number, got "5"/],
++  ['a missing price', [{ name: 'widget', qty: 1 }], /price must be a number, got undefined/],
++];
++
++for (const [what, lines, message] of rejected) {
++  test(`createInvoice rejects ${what}`, () => {
++    storage.save([]);
++    assert.throws(() => createInvoice('acme', lines, {}), (err) => err instanceof ValidationError && message.test(err.message));
++    assert.deepStrictEqual(storage.load(), [], 'nothing is stored');
++  });
++}
++
++test('createInvoice names the offending line', () => {
++  const lines = [{ name: 'widget', qty: 1, price: 5 }, { name: 'gadget', qty: 1, price: -1 }];
++  assert.throws(() => createInvoice('acme', lines, {}), /line 2 \("gadget"\)/);
++});
++
++test('createInvoice accepts zero price and zero quantity', () => {
++  storage.save([]);
++  const invoice = createInvoice('acme', [{ name: 'freebie', qty: 0, price: 0 }], {});
++  assert.strictEqual(invoice.total, 0);
++});

@@ -1,0 +1,62 @@
+diff -ruN a/src/invoice.js b/src/invoice.js
+--- a/src/invoice.js
++++ b/src/invoice.js
+@@ -1,17 +1,22 @@
+ // Invoice maths. Amounts are plain numbers in dollars.
+ 
+ function lineTotal(item) {
+-  return item.price * item.qty;
++  const { price, qty = 1 } = item;
++  return price * qty;
+ }
+ 
+ function subtotal(items) {
+   return items.reduce((sum, item) => sum + lineTotal(item), 0);
+ }
+ 
+-function total(items, { taxRate = 0 } = {}) {
+-  const sub = subtotal(items);
++// discount is a fraction (0.1 = ten percent off) applied before tax.
++function total(items, { taxRate = 0, discount = 0 } = {}) {
++  if (!(discount >= 0 && discount <= 1)) {
++    throw new RangeError('discount must be a fraction between 0 and 1');
++  }
++  const sub = subtotal(items) * (1 - discount);
+   const tax = sub * taxRate;
+-  return Math.floor((sub + tax) * 100) / 100;
++  return Math.round((sub + tax) * 100) / 100;
+ }
+ 
+ function formatMoney(amount) {
+diff -ruN a/test/invoice.test.js b/test/invoice.test.js
+--- a/test/invoice.test.js
++++ b/test/invoice.test.js
+@@ -17,3 +17,28 @@
+ test('formats money with two decimals', () => {
+   assert.strictEqual(formatMoney(64.9), '$64.90');
+ });
++
++test('discount defaults to none', () => {
++  assert.strictEqual(total([{ price: 100 }], { taxRate: 0.1 }), 110);
++});
++
++test('discount is a fraction taken off the subtotal', () => {
++  assert.strictEqual(total([{ price: 50, qty: 2 }], { discount: 0.1 }), 90);
++});
++
++test('discount is applied before tax', () => {
++  // 59.97 less 10% = 53.973, plus 8.25% tax = 58.4257... -> 58.43
++  assert.strictEqual(total([{ price: 19.99, qty: 3 }], { taxRate: 0.0825, discount: 0.1 }), 58.43);
++  assert.strictEqual(total([{ price: 100 }], { taxRate: 0.2, discount: 0.25 }), 90);
++});
++
++test('full discount gives a zero total', () => {
++  assert.strictEqual(total([{ price: 19.99, qty: 3 }], { taxRate: 0.0825, discount: 1 }), 0);
++});
++
++test('rejects discounts outside 0 to 1', () => {
++  const items = [{ price: 10 }];
++  assert.throws(() => total(items, { discount: 10 }), RangeError);
++  assert.throws(() => total(items, { discount: -0.1 }), RangeError);
++  assert.throws(() => total(items, { discount: NaN }), RangeError);
++});

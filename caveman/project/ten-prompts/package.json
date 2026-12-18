@@ -1,0 +1,1 @@
+{ "name": "invoice-kit", "version": "0.9.0", "private": true, "bin": { "invoice": "bin/invoice.js" }, "scripts": { "test": "node --test" } }
