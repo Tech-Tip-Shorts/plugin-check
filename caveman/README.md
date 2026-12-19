@@ -1,5 +1,7 @@
 # Caveman
 
+**Watch:** [the full test](https://www.youtube.com/watch?v=r1GQjoHwAsc) · [the Short](https://www.youtube.com/shorts/IPa0JWtSOdo)
+
 Tested on December 18, 2026 (UTC): Claude Code 2.1.322, [Caveman](https://github.com/JuliusBrussee/caveman) 5.1.0 (commit `c5fea1e`), the same model for every run, fresh containers.
 
 **We tested the skill only.** Caveman is two things: a skill (instructions that change how Claude writes) and a separate local proxy that sits between Claude Code and the model. The "42.9% cheaper whole Claude Code sessions" at the top of its README is measured through the proxy. A program in that position carries your Claude login on every request, so we did not install or run it, and nothing here is a test of it.

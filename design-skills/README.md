@@ -1,5 +1,7 @@
 # Three design skills and the built-in one
 
+**Watch:** [the video](https://www.youtube.com/watch?v=KMO_JL53WxA)
+
 Tested on December 17, 2026: Claude Code 2.1.322, the same model for every run, one fresh container per skill. The Taste run is from December 16 and has [its own folder](../taste-skill/).
 
 We picked the three skills by GitHub stars on the day: [UI UX Pro Max](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) (164,989), [Taste](https://github.com/Leonxlnx/taste-skill) (130,402) and [Impeccable](https://github.com/pbakaus/impeccable) (127,779).

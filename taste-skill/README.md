@@ -1,5 +1,7 @@
 # taste-skill
 
+**Watch:** [the full test](https://www.youtube.com/watch?v=54gpNy8sBXc) · [the Short](https://www.youtube.com/shorts/y2AHalogoKY)
+
 Tested on December 16, 2026: Claude Code 2.1.322, [taste-skill](https://github.com/Leonxlnx/taste-skill) 2.5.1, the same model for both runs.
 
 > **Correction, December 17, 2026.** The run we call "without the skill" was not bare Claude Code. With no plugin installed, Claude loaded two skills that come with the Claude login we used: Anthropic's `frontend-design`, and `dataviz` for the chart. We found this in the session log a day later, when a second test showed the same thing. So read this page as taste-skill against Claude's built-in design skill, not against nothing. The times, costs and pages below are unchanged. Your own baseline may differ, depending on which skills your account has.

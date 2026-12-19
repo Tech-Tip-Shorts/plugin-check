@@ -1,5 +1,7 @@
 # Matt Pocock's skills vs Superpowers
 
+**Watch:** [the full test](https://www.youtube.com/watch?v=_mahcdnjdTo) · [the Short](https://www.youtube.com/shorts/yzC3xZJ-l1E)
+
 Tested on December 18, 2026 (UTC): Claude Code 2.1.322, model `claude-fable-5-2` for every run, [Superpowers](https://github.com/obra/superpowers) 7.1.0 and [Matt Pocock's skills](https://github.com/mattpocock/skills) 1.3.1, a fresh container for each pack and job.
 
 **Short version.** Three jobs, four setups, two runs each: 24 runs. Every run passed every hidden test. The packs changed how Claude worked and what the run cost, not whether the code was right.
